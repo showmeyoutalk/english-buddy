@@ -1,0 +1,2192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>英语泡泡 - English Buddy</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="英语泡泡">
+  <meta name="theme-color" content="#6366f1">
+  <meta name="application-name" content="英语泡泡">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: { 50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 800: '#3730a3', 900: '#312e81' },
+            accent: { 50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74', 400: '#fb923c', 500: '#f97316', 600: '#ea580c' },
+            finance: { 50: '#f0fdf4', 100: '#dcfce7', 500: '#22c55e', 700: '#15803d' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; -webkit-tap-highlight-color: transparent; }
+    .slide-enter { animation: slideIn 0.35s ease-out; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+    .bounce-in { animation: bounceIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+    @keyframes bounceIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+    .fade-in { animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .card-hover { transition: all 0.2s; }
+    .card-hover:active { transform: scale(0.98); }
+    .fill-blank { border-bottom: 2px dashed #6366f1; min-width: 80px; display: inline-block; cursor: pointer; transition: all 0.2s; padding: 0 2px; }
+    .fill-blank.filled { border-bottom-color: #22c55e; background: #f0fdf4; border-radius: 4px; padding: 0 4px; }
+    .fill-blank.wrong { border-bottom-color: #ef4444; background: #fef2f2; }
+    .bubble { position: relative; background: white; border-radius: 18px; padding: 12px 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .bubble::before { content: ''; position: absolute; top: 12px; width: 10px; height: 10px; background: white; transform: rotate(45deg); }
+    .bubble-left::before { left: -4px; }
+    .bubble-right::before { right: -4px; }
+    .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+    .bar { width: 100%; border-radius: 4px 4px 0 0; min-height: 4px; transition: height 0.6s ease; position: relative; }
+    .bar:hover { opacity: 0.8; }
+    .bar-label { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; color: #9ca3af; white-space: nowrap; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    .cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 11px; border-radius: 6px; }
+    .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    @media (max-width: 640px) { html { font-size: 15px; } }
+    .btn-primary { background: #6366f1; color: white; padding: 12px 24px; border-radius: 12px; font-weight: 500; transition: all 0.2s; border: none; cursor: pointer; }
+    .btn-primary:active { transform: scale(0.97); background: #4f46e5; }
+    .btn-secondary { background: #f1f5f9; color: #475569; padding: 12px 24px; border-radius: 12px; font-weight: 500; transition: all 0.2s; border: none; cursor: pointer; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+  </style>
+</head>
+<body>
+
+<div id="app" class="max-w-md mx-auto min-h-screen bg-white shadow-sm relative overflow-hidden"></div>
+
+<script>
+// ============================================================
+// COURSE DATA
+// ============================================================
+
+const COURSE_A = {
+  id: 'daily',
+  title: '日常场景英语',
+  subtitle: 'Daily Life English',
+  emoji: '🌤️',
+  color: 'primary',
+  description: '从起床到睡觉，覆盖生活中的每个真实场景',
+  units: [
+    { id: 'morning', title: '清晨日常', subtitle: 'Morning Routine', emoji: '☀️', duration: '15 分钟', lessons: ['lesson-1'] },
+    { id: 'commute', title: '通勤路上', subtitle: 'On the Go', emoji: '🚇', duration: '15 分钟', lessons: ['lesson-2'] },
+    { id: 'lunch', title: '午餐&咖啡', subtitle: 'Lunch & Coffee', emoji: '☕', duration: '15 分钟', lessons: ['lesson-3'] },
+    { id: 'friends', title: '约朋友', subtitle: 'Hanging Out', emoji: '🎉', duration: '15 分钟', lessons: ['lesson-4'] },
+    { id: 'shopping', title: '购物逛街', subtitle: 'Shopping', emoji: '🛍️', duration: '15 分钟', lessons: ['lesson-5'] },
+    { id: 'phone', title: '打电话', subtitle: 'Phone Calls', emoji: '📞', duration: '15 分钟', lessons: ['lesson-6'] },
+    { id: 'travel', title: '周末旅行', subtitle: 'Weekend Trip', emoji: '🧳', duration: '15 分钟', lessons: ['lesson-7'] },
+    { id: 'health', title: '看病买药', subtitle: 'Health', emoji: '🏥', duration: '15 分钟', lessons: ['lesson-8'] },
+    { id: 'rental', title: '租房搬家', subtitle: 'Renting', emoji: '🏠', duration: '15 分钟', lessons: ['lesson-9'] },
+    { id: 'review', title: '总复习', subtitle: 'Review & Roleplay', emoji: '🎯', duration: '15 分钟', lessons: ['lesson-10'] }
+  ]
+}
+
+const COURSE_B = {
+  id: 'finance',
+  title: '金融英语专项',
+  subtitle: 'Financial English',
+  emoji: '📈',
+  color: 'finance',
+  description: '银行、投资、保险、会议 — 金融人必备英语',
+  units: [
+    { id: 'bank', title: '开户&银行业务', subtitle: 'Banking Basics', emoji: '🏦', duration: '15 分钟', lessons: ['lesson-11'] },
+    { id: 'invest', title: '投资入门', subtitle: 'Investment 101', emoji: '📊', duration: '15 分钟', lessons: ['lesson-12'] },
+    { id: 'corp', title: '职场&财报', subtitle: 'Corporate Finance', emoji: '📋', duration: '15 分钟', lessons: ['lesson-13'] },
+    { id: 'insurance', title: '保险相关', subtitle: 'Insurance', emoji: '🛡️', duration: '15 分钟', lessons: ['lesson-14'] },
+    { id: 'meeting', title: '商务会议', subtitle: 'Business Meetings', emoji: '🤝', duration: '15 分钟', lessons: ['lesson-15'] },
+    { id: 'data', title: '报表&数据', subtitle: 'Reports & Data', emoji: '📉', duration: '15 分钟', lessons: ['lesson-16'] },
+    { id: 'market', title: '市场讨论', subtitle: 'Market Talk', emoji: '🌍', duration: '15 分钟', lessons: ['lesson-17'] },
+    { id: 'deal', title: '谈判&交易', subtitle: 'Negotiation', emoji: '✍️', duration: '15 分钟', lessons: ['lesson-18'] }
+  ]
+}
+
+function getLessonData(id) {
+  return LESSON_DATA_MAP[id] || LESSON_DATA_MAP['lesson-1']
+}
+
+function getLessonMeta(id) {
+  return LESSON_META_MAP[id] || LESSON_META_MAP['lesson-1']
+}
+
+const LESSON_META_MAP = {
+  'lesson-1': { id: 'lesson-1', unitId: 'morning', courseId: 'daily', title: '清晨日常 — 起床到出门', subtitle: 'From waking up to heading out', allPhrases: ['wake up', 'get out of bed', 'make coffee', 'grab a bite', 'head to', 'check messages'] },
+  'lesson-2': { id: 'lesson-2', unitId: 'commute', courseId: 'daily', title: '通勤路上 — 地铁与交通', subtitle: 'On the Go', allPhrases: ['hop on', 'packed', 'transfer to', 'swipe your card', 'rush hour', 'make it on time'] },
+  'lesson-3': { id: 'lesson-3', unitId: 'lunch', courseId: 'daily', title: '午餐时光 — 点餐与闲聊', subtitle: 'Lunch & Coffee', allPhrases: ['grab a coffee', 'today\'s special', 'my treat', 'split the bill', 'to-go', 'doggy bag'] },
+  'lesson-4': { id: 'lesson-4', unitId: 'friends', courseId: 'daily', title: '约朋友 — 周末计划', subtitle: 'Hanging Out', allPhrases: ['what are you up to', 'count me in', 'rain check', 'catch up', 'sounds good', 'make plans'] },
+  'lesson-5': { id: 'lesson-5', unitId: 'shopping', courseId: 'daily', title: '购物逛街 — 试穿与结账', subtitle: 'Shopping', allPhrases: ['just browsing', 'try it on', 'on sale', 'out of stock', 'price tag', 'fit you well'] },
+  'lesson-6': { id: 'lesson-6', unitId: 'phone', courseId: 'daily', title: '打电话 — 预约与沟通', subtitle: 'Phone Calls', allPhrases: ['put you through', 'hold on', 'hang up', 'call back', 'missed call', 'leave a message'] },
+  'lesson-7': { id: 'lesson-7', unitId: 'travel', courseId: 'daily', title: '周末旅行 — 出行与住宿', subtitle: 'Weekend Trip', allPhrases: ['get away', 'check in', 'check out', 'sightseeing', 'book in advance', 'pack your bags'] },
+  'lesson-8': { id: 'lesson-8', unitId: 'health', courseId: 'daily', title: '看病买药 — 挂号和问诊', subtitle: 'Health', allPhrases: ['not feeling well', 'make an appointment', 'prescribe', 'side effects', 'take temperature', 'get some rest'] },
+  'lesson-9': { id: 'lesson-9', unitId: 'rental', courseId: 'daily', title: '租房搬家 — 看房与签约', subtitle: 'Renting', allPhrases: ['lease agreement', 'security deposit', 'utilities included', 'move in', 'landlord', 'sign the contract'] },
+  'lesson-10': { id: 'lesson-10', unitId: 'review', courseId: 'daily', title: '综合复习 — 场景大挑战', subtitle: 'Review & Roleplay', allPhrases: ['wake up', 'head to', 'grab a bite', 'my treat', 'catch up', 'on sale', 'get away', 'prescribe', 'sign the contract'] },
+  'lesson-11': { id: 'lesson-11', unitId: 'bank', courseId: 'finance', title: '开户&银行业务', subtitle: 'Banking Basics', allPhrases: ['open an account', 'deposit into', 'withdraw from', 'interest rate', 'bank statement', 'service charge'] },
+  'lesson-12': { id: 'lesson-12', unitId: 'invest', courseId: 'finance', title: '投资入门', subtitle: 'Investment 101', allPhrases: ['invest in', 'stock market', 'portfolio', 'dividend', 'risk vs reward', 'diversify'] },
+  'lesson-13': { id: 'lesson-13', unitId: 'corp', courseId: 'finance', title: '职场&公司财报', subtitle: 'Corporate Finance', allPhrases: ['quarterly earnings', 'revenue growth', 'balance sheet', 'cash flow', 'profit margin', 'fiscal year'] },
+  'lesson-14': { id: 'lesson-14', unitId: 'insurance', courseId: 'finance', title: '保险业务', subtitle: 'Insurance', allPhrases: ['insurance policy', 'premium', 'coverage', 'file a claim', 'deductible', 'beneficiary'] },
+  'lesson-15': { id: 'lesson-15', unitId: 'meeting', courseId: 'finance', title: '商务会议', subtitle: 'Business Meetings', allPhrases: ['circle back', 'agenda', 'action items', 'follow up', 'Q&A', 'wrap up'] },
+  'lesson-16': { id: 'lesson-16', unitId: 'data', courseId: 'finance', title: '报表&数据分析', subtitle: 'Reports & Data', allPhrases: ['year-over-year', 'outlook', 'forecast', 'on a rolling basis', 'benchmark', 'KPI'] },
+  'lesson-17': { id: 'lesson-17', unitId: 'market', courseId: 'finance', title: '市场讨论', subtitle: 'Market Talk', allPhrases: ['market volatility', 'bull market', 'bear market', 'inflation', 'economic outlook', 'GDP growth'] },
+  'lesson-18': { id: 'lesson-18', unitId: 'deal', courseId: 'finance', title: '谈判&交易', subtitle: 'Negotiation', allPhrases: ['negotiate terms', 'due diligence', 'sign off', 'close the deal', 'leverage', 'stakeholder'] }
+}
+
+const LESSON_DATA_MAP = {
+  'lesson-1': {
+    warmup: {
+    intro: '一日之计在于晨 🌅 来看看 Lily 的早晨是怎么度过的吧！',
+    question: '你每天早上做的第一件事是什么？',
+    hint: "What's the first thing you do every morning?"
+  },
+  phrases: [
+    { en: 'wake up', cn: '醒来', example: 'I usually wake up at 6:30.', note: '不是 "wake" 单独用，wake up 才是"醒来"' },
+    { en: 'get out of bed', cn: '起床（离开床）', example: 'I get out of bed when my alarm goes off.', note: '对比：wake up 是醒来，get out of bed 才是离开床' },
+    { en: 'make coffee', cn: '冲咖啡', example: 'I make coffee every morning before work.', note: '也可以用 brew coffee（煮咖啡），更正式' },
+    { en: 'grab a bite', cn: '随便吃点东西', example: "Let's grab a bite before the meeting.", note: '口语高频！grab = 随手拿，a bite = 少量食物' },
+    { en: 'head to', cn: '前往（某地）', example: 'I head to work around 8.', note: '比 go to 更口语化，"朝…走去"' },
+    { en: 'check messages', cn: '查看消息', example: 'I check my messages while having breakfast.', note: 'messages = 短信/微信/邮件等所有消息' }
+  ],
+  dialogue: {
+    context: 'Lily 和她的室友 Tom 在早上相遇',
+    lines: [
+      { speaker: 'Lily', en: 'Morning, Tom! Did you wake up early today?', cn: '早上好 Tom！你今天起得早吗？' },
+      { speaker: 'Tom', en: "Yeah, I got out of bed at 6. Couldn't sleep.", cn: '是啊，我 6 点就起床了。睡不着。' },
+      { speaker: 'Lily', en: 'Oh. I just made coffee. Want some?', cn: '哦。我刚冲了咖啡。要来点吗？' },
+      { speaker: 'Tom', en: "Sure! Let me grab a bite first. I'm starving.", cn: '好呀！我先随便吃点。饿死了。' },
+      { speaker: 'Lily', en: 'What time do you head to the office?', cn: '你几点去公司？' },
+      { speaker: 'Tom', en: "Around 8:30. I need to check my messages first.", cn: '八点半左右。我得先回一下消息。' }
+    ]
+  },
+  fill: {
+    instruction: '点击空白处，选择正确的短语填入',
+    items: [
+      { correct: 'wake up', options: ['wake up', 'get up', 'stand up'], sentence: 'I usually ____ at 7 AM.' },
+      { correct: 'head to', options: ['head to', 'go to', 'walk to'], sentence: 'I ____ the office around 8.' },
+      { correct: 'grab a bite', options: ['make lunch', 'grab a bite', 'eat big'], sentence: "Let's ____ before the meeting." }
+    ]
+  },
+  practice: [
+    { id: 'p1', type: 'match', en: '"我去上班了"', hint: '用 head to', answer: "I'm heading to work.", options: ["I'm heading to work.", 'I go to work.', 'I am work.'] },
+    { id: 'p2', type: 'choose', question: '以下哪个表达是"冲咖啡"？', options: [{ text: 'make coffee', correct: true }, { text: 'cook coffee', correct: false }, { text: 'build coffee', correct: false }] },
+    { id: 'p3', type: 'order', question: '把下面的话按正确的语序排列', segments: ['I', 'check', 'messages', 'my', 'while', 'breakfast', 'having'], answer: 'I check my messages while having breakfast' }
+  ],
+  wrapup: {
+    summary: '今天学了 6 个清晨常用短语！',
+    phrases: ['wake up', 'get out of bed', 'make coffee', 'grab a bite', 'head to', 'check messages'],
+    tip: '💡 明天早上试着用英语对自己说： "I wake up, make coffee, grab a bite, and head to work."'
+  }
+},
+
+  'lesson-2': {
+    warmup: { intro: '🚇 每天早上挤地铁/公交是你的日常吗？来看看 Alex 的通勤故事！', question: '你每天怎么去上班/上学？', hint: "How do you get to work/school every day?" },
+    phrases: [
+      { en: 'hop on', cn: '跳上（车）', example: 'I hop on the subway at 7:30.', note: 'hop on = 轻快地跳上车，比 get on 更口语化' },
+      { en: 'packed like sardines', cn: '挤得像沙丁鱼', example: 'The train was packed like sardines this morning.', note: '非常生动的口语表达，形容极度拥挤' },
+      { en: 'transfer to', cn: '换乘', example: 'I transfer to Line 2 at the central station.', note: '地铁换乘用 transfer, 也可以说 switch to' },
+      { en: 'swipe your card', cn: '刷卡', example: 'Don\'t forget to swipe your card when you get on.', note: '公交卡/地铁卡都用 swipe，也可以用 tap' },
+      { en: 'rush hour', cn: '高峰期', example: 'I try to avoid rush hour traffic.', note: 'rush hour = 高峰时段，一般 7-9am 和 5-7pm' },
+      { en: 'make it on time', cn: '准时到达', example: 'I barely made it on time for the meeting.', note: 'make it = 做到，赶上；on time = 准时' }
+    ],
+    dialogue: { context: 'Alex 和同事 Kim 在地铁上相遇', lines: [
+      { speaker: 'Kim', en: 'Hey Alex! You hop on at this station too?', cn: '嘿 Alex！你也在这个站上车？' },
+      { speaker: 'Alex', en: 'Yeah! But it\'s always packed like sardines.', cn: '是啊！但每次都挤得像沙丁鱼。' },
+      { speaker: 'Kim', en: 'I know. I transfer to Line 5 at the next stop.', cn: '我知道。我在下一站换乘 5 号线。' },
+      { speaker: 'Alex', en: 'I forgot to swipe my card this morning. So embarrassing!', cn: '今早我忘了刷卡。好尴尬！' },
+      { speaker: 'Kim', en: 'Haha, happens to me too. Rush hour is crazy.', cn: '哈哈，我也经常这样。高峰期太疯了。' },
+      { speaker: 'Alex', en: 'At least we made it on time. Here comes our stop!', cn: '至少我们准时到了。到站了！' }
+    ]},
+    fill: { instruction: '选择正确的短语完成句子', items: [
+      { correct: 'hop on', options: ['hop on', 'jump on', 'step on'], sentence: 'I ____ the bus at the next stop.' },
+      { correct: 'swipe your card', options: ['swipe your card', 'push your card', 'throw your card'], sentence: 'Remember to ____ before getting on the train.' },
+      { correct: 'rush hour', options: ['rush hour', 'fast hour', 'busy minute'], sentence: 'I always leave early to avoid ____ traffic.' }
+    ]},
+    practice: [
+      { id: 'p2-1', type: 'match', en: '"我在地铁站换乘"', hint: '用 transfer to', answer: 'I transfer to another line at the station.', options: ['I transfer to another line at the station.', 'I change line at station.', 'I go to another train.'] },
+      { id: 'p2-2', type: 'choose', question: '"挤得像沙丁鱼"用英语怎么说？', options: [{ text: 'packed like sardines', correct: true }, { text: 'crowded like fish', correct: false }, { text: 'full like a box', correct: false }] },
+      { id: 'p2-3', type: 'order', question: '排序：我准时到了办公室', segments: ['I', 'made', 'it', 'to', 'the', 'office', 'on time'], answer: 'I made it to the office on time' }
+    ],
+    wrapup: { summary: '今天学了 6 个通勤相关的常用短语！', phrases: ['hop on', 'packed like sardines', 'transfer to', 'swipe your card', 'rush hour', 'make it on time'], tip: '💡 明天通勤时观察周围，试试用英语描述你看到的场景！' }
+  },
+
+  'lesson-3': {
+    warmup: { intro: '☕ 午饭时间到了！来看看 Lily 和同事去咖啡店的故事。', question: '你午饭一般吃什么？', hint: "What do you usually have for lunch?" },
+    phrases: [
+      { en: 'grab a coffee', cn: '喝杯咖啡', example: 'Let\'s grab a coffee after lunch.', note: 'grab = 随手拿，口语中常用来表示"去喝/吃"' },
+      { en: "today's special", cn: '今日特餐', example: 'The waiter told us about today\'s special.', note: '餐厅黑板上写的就是 today\'s special' },
+      { en: 'my treat', cn: '我请客', example: 'Don\'t worry about the bill — it\'s my treat!', note: 'treat = 请客，非常地道的表达' },
+      { en: 'split the bill', cn: 'AA制/平摊', example: 'We decided to split the bill equally.', note: 'split = 分开，分摊账单各付各的' },
+      { en: 'to-go', cn: '外带', example: 'I\'ll have a latte, to-go please.', note: 'to-go = 带走；堂食是 for here / dine in' },
+      { en: 'doggy bag', cn: '打包袋', example: 'Can I get a doggy bag for the leftovers?', note: '吃不完的菜要打包，就说 doggy bag' }
+    ],
+    dialogue: { context: 'Lily 和同事在午餐时间去咖啡店', lines: [
+      { speaker: 'Lily', en: 'Let\'s grab a coffee before the afternoon meeting.', cn: '下午开会前去喝杯咖啡吧。' },
+      { speaker: 'Colleague', en: 'Good idea! What\'s today\'s special?', cn: '好主意！今日特餐是什么？' },
+      { speaker: 'Waiter', en: 'We have a new matcha latte. It\'s my treat if you try it!', cn: '我们有新出的抹茶拿铁。如果你们试试，我请客！' },
+      { speaker: 'Lily', en: 'Sounds great! But let\'s split the bill — two matcha lattes, please.', cn: '听起来不错！不过我们 AA 吧 — 两杯抹茶拿铁。' },
+      { speaker: 'Colleague', en: 'Make mine to-go please. I have to rush back.', cn: '我的外带，我得赶回去。' },
+      { speaker: 'Lily', en: 'Me too. And can we get a doggy bag for the sandwich?', cn: '我也是。能帮我们把三明治打包吗？' }
+    ]},
+    fill: { instruction: '选择正确的短语填入句子', items: [
+      { correct: 'grab a coffee', options: ['take a coffee', 'grab a coffee', 'catch a coffee'], sentence: 'Let\'s ____ before the meeting starts.' },
+      { correct: 'my treat', options: ['my treat', 'my pay', 'my gift'], sentence: 'Don\'t worry about the bill — ____!' },
+      { correct: 'split the bill', options: ['cut the bill', 'split the bill', 'share the money'], sentence: 'We always ____ when we eat together.' }
+    ]},
+    practice: [
+      { id: 'p3-1', type: 'match', en: '"我要外带"', hint: '用 to-go', answer: 'I\'d like this to-go, please.', options: ['I\'d like this to-go, please.', 'I want go outside.', 'I eat outside.'] },
+      { id: 'p3-2', type: 'choose', question: '以下哪个是"我请客"的正确表达？', options: [{ text: 'It\'s my treat.', correct: true }, { text: 'It\'s my pay.', correct: false }, { text: 'I treat you a meal.', correct: false }] },
+      { id: 'p3-3', type: 'order', question: '排序：我们平摊账单吧', segments: ["Let's", 'split', 'the', 'bill', 'equally'], answer: "Let's split the bill equally" }
+    ],
+    wrapup: { summary: '今天学了 6 个餐厅&咖啡店常用短语！', phrases: ['grab a coffee', "today's special", 'my treat', 'split the bill', 'to-go', 'doggy bag'], tip: '💡 下次去咖啡店试试用英语点单！' }
+  },
+
+  'lesson-4': {
+    warmup: { intro: '🎉 周末快到了！来看看 Lily 和 Amy 是怎么约着出去玩的。', question: '你周末喜欢做什么？', hint: "What do you like to do on weekends?" },
+    phrases: [
+      { en: 'what are you up to', cn: '你在干嘛/忙什么', example: 'Hey, what are you up to this weekend?', note: '最常用的口语问候，比 "what are you doing" 更地道' },
+      { en: 'count me in', cn: '算我一个', example: 'A hiking trip? Count me in!', note: '听到好主意时的爽快答应' },
+      { en: 'rain check', cn: '改天/下次吧', example: 'I can\'t make it tonight. Rain check?', note: '原指比赛因雨延期，口语中 = 这次去不了，下次' },
+      { en: 'catch up', cn: '叙旧/聊聊近况', example: 'We should catch up over coffee sometime.', note: 'catch up with someone = 和某人聊聊近况' },
+      { en: 'sounds good', cn: '听起来不错', example: 'Dinner at 7? Sounds good!', note: '表示同意的万能句' },
+      { en: 'make plans', cn: '做计划/约好', example: 'Let\'s make plans for this weekend.', note: 'make plans = 做安排/计划' }
+    ],
+    dialogue: { context: 'Lily 给 Amy 发消息约周末', lines: [
+      { speaker: 'Lily', en: 'Hey Amy! What are you up to this weekend?', cn: '嘿 Amy！这周末有什么安排？' },
+      { speaker: 'Amy', en: 'Nothing much yet. Why?', cn: '还没什么安排。怎么了？' },
+      { speaker: 'Lily', en: 'A few of us are going hiking. Count me in? Actually, count you in!', cn: '我们几个打算去徒步。算我一个… 不对，算你一个！' },
+      { speaker: 'Amy', en: 'Sounds good! I\'d love to catch up with everyone.', cn: '听起来不错！我也想和大家叙叙旧。' },
+      { speaker: 'Lily', en: 'Great! Let\'s make plans for Saturday morning.', cn: '太好了！咱们就约周六早上。' },
+      { speaker: 'Amy', en: 'Perfect! Oh wait, I have a yoga class... Rain check?', cn: '完美！哦等等，我有瑜伽课… 改天？' }
+    ]},
+    fill: { instruction: '选择正确的短语填入', items: [
+      { correct: 'what are you up to', options: ['what are you up to', 'what are you do', 'where are you go'], sentence: '____ this evening?' },
+      { correct: 'count me in', options: ['count me in', 'count me out', 'count for me'], sentence: 'A movie tonight? ____!' },
+      { correct: 'rain check', options: ['rain check', 'snow check', 'weather check'], sentence: 'Sorry, I can\'t make it. ____?' }
+    ]},
+    practice: [
+      { id: 'p4-1', type: 'match', en: '"我想和你叙叙旧"', hint: '用 catch up', answer: 'I\'d love to catch up with you.', options: ['I\'d love to catch up with you.', 'I want to talk old.', 'I want to see you old.'] },
+      { id: 'p4-2', type: 'choose', question: '"rain check" 是什么意思？', options: [{ text: '改天再约', correct: true }, { text: '检查下雨', correct: false }, { text: '取消计划', correct: false }] },
+      { id: 'p4-3', type: 'order', question: '排序：这周末你有什么安排？', segments: ['What', 'are', 'you', 'up', 'to', 'this', 'weekend'], answer: 'What are you up to this weekend' }
+    ],
+    wrapup: { summary: '今天学了 6 个约朋友的口语短语！', phrases: ['what are you up to', 'count me in', 'rain check', 'catch up', 'sounds good', 'make plans'], tip: '💡 下次朋友约你出去，试试用 "Count me in!" 或 "Rain check?" 来回复！' }
+  },
+
+  'lesson-5': {
+    warmup: { intro: '🛍️ Lily 在商场看到了一件漂亮的裙子，来看看她怎么和店员交流。', question: '你喜欢逛街购物吗？', hint: 'Do you enjoy shopping?' },
+    phrases: [
+      { en: 'just browsing', cn: '随便看看', example: 'The clerk asked if I needed help, but I was just browsing.', note: '店员问你 "Can I help you?" 时的标准回答' },
+      { en: 'try it on', cn: '试穿', example: 'Can I try this dress on?', note: 'try on = 试穿；名词形式是 a fitting（试衣）' },
+      { en: 'on sale', cn: '打折', example: 'This jacket is on sale — 50% off!', note: 'on sale = 打折促销；for sale = 出售中' },
+      { en: 'out of stock', cn: '缺货/售罄', example: 'Sorry, this size is out of stock.', note: 'stock = 库存，out of stock = 没货了' },
+      { en: 'price tag', cn: '价格标签/价签', example: 'Can you check the price tag for me?', note: '字面=价格标签，口语里也可以指"价格"本身' },
+      { en: 'fit you well', cn: '很适合你', example: 'That color fits you really well!', note: 'fit = 合身/适合，夸人用 fit you well' }
+    ],
+    dialogue: { context: 'Lily 在服装店看一条裙子', lines: [
+      { speaker: 'Clerk', en: 'Welcome! Can I help you find anything?', cn: '欢迎光临！需要帮忙吗？' },
+      { speaker: 'Lily', en: 'I\'m just browsing, thanks. Oh, this dress is cute!', cn: '我就随便看看，谢谢。哦，这条裙子好可爱！' },
+      { speaker: 'Clerk', en: 'Would you like to try it on? The fitting room is over there.', cn: '您想试穿吗？试衣间在那边。' },
+      { speaker: 'Lily', en: 'Yes, please! ... It fits me well! How much is it?', cn: '好的！… 很适合我！多少钱？' },
+      { speaker: 'Clerk', en: 'Let me check the price tag. It\'s on sale — only $49!', cn: '我看一下价签。正在打折 — 只要 49 美元！' },
+      { speaker: 'Lily', en: 'Great! But do you have this in blue? This color is out of stock.', cn: '太好了！不过有蓝色的吗？这个颜色好像没货了。' }
+    ]},
+    fill: { instruction: '选择正确的短语完成句子', items: [
+      { correct: 'just browsing', options: ['just browsing', 'just looking', 'just seeing'], sentence: 'The clerk asked if I needed help, but I was ____.' },
+      { correct: 'try it on', options: ['try it on', 'put it on', 'wear it on'], sentence: 'Can I ____ before I buy it?' },
+      { correct: 'on sale', options: ['on sale', 'on cheap', 'on discount'], sentence: 'I bought this bag because it was ____.' }
+    ]},
+    practice: [
+      { id: 'p5-1', type: 'match', en: '"这个很适合你"', hint: '用 fit you well', answer: 'This fits you really well!', options: ['This fits you really well!', 'This is well for you.', 'You are fit.'] },
+      { id: 'p5-2', type: 'choose', question: '"缺货"用英语怎么说？', options: [{ text: 'out of stock', correct: true }, { text: 'out of shop', correct: false }, { text: 'no more', correct: false }] },
+      { id: 'p5-3', type: 'order', question: '排序：我可以试穿这件吗？', segments: ['Can', 'I', 'try', 'this', 'on'], answer: 'Can I try this on' }
+    ],
+    wrapup: { summary: '今天学了 6 个购物的实用短语！', phrases: ['just browsing', 'try it on', 'on sale', 'out of stock', 'price tag', 'fit you well'], tip: '💡 下次逛街时，试着用英语和店员交流吧！' }
+  },
+
+  'lesson-6': {
+    warmup: { intro: '📞 你的电话响了！来看看怎么用英语接打电话。', question: '你用英语接过电话吗？最怕听到什么？', hint: 'Have you ever answered a phone call in English?' },
+    phrases: [
+      { en: 'put you through', cn: '帮你接通', example: 'Please hold, I\'ll put you through to Mr. Lee.', note: '接线员帮你转接的标准用语' },
+      { en: 'hold on', cn: '稍等/别挂', example: 'Hold on a second, let me grab a pen.', note: 'hold on = 等一下，也可以说 hang on' },
+      { en: 'hang up', cn: '挂断电话', example: 'Don\'t hang up! I have one more question.', note: 'hang up = 挂电话；hang up on someone = 挂某人电话' },
+      { en: 'call back', cn: '回电话', example: 'He\'s in a meeting. Can you call back later?', cnNote: 'call back = 回拨；return a call = 回电话（更正式）' },
+      { en: 'missed call', cn: '未接来电', example: 'I saw you had a missed call from me.', note: '手机上的"未接来电"就是 missed call' },
+      { en: 'leave a message', cn: '留言', example: 'She\'s not available. Would you like to leave a message?', note: '留言的标准说法，voicemail = 语音信箱' }
+    ],
+    dialogue: { context: 'Tom 打给一家公司预约咨询', lines: [
+      { speaker: 'Receptionist', en: 'Good morning, Sunshine Financial. How can I help you?', cn: '早上好，阳光金融。有什么可以帮助您？' },
+      { speaker: 'Tom', en: 'Hi, I\'d like to speak to Mr. Chen, please.', cn: '你好，我想找陈先生。' },
+      { speaker: 'Receptionist', en: 'One moment please. I\'ll put you through.', cn: '请稍等，我帮您接通。' },
+      { speaker: 'Secretary', en: 'Mr. Chen\'s office. Hold on please... I\'m sorry, he\'s in a meeting.', cn: '陈先生办公室。请稍等… 不好意思，他正在开会。' },
+      { speaker: 'Tom', en: 'Can I leave a message? Or I\'ll call back after lunch.', cn: '我可以留言吗？或者我午饭后打过来。' },
+      { speaker: 'Secretary', en: 'Sure, I\'ll let him know you called. Don\'t hang up — let me take down your name.', cn: '好的，我会转告他您来过电话。别挂 — 我记一下您的名字。' }
+    ]},
+    fill: { instruction: '选择正确的短语填入句子', items: [
+      { correct: 'put you through', options: ['put you through', 'take you through', 'send you through'], sentence: 'One moment, I\'ll ____ to the manager.' },
+      { correct: 'hold on', options: ['hold on', 'stay on', 'keep on'], sentence: '____ a second, I\'ll check for you.' },
+      { correct: 'leave a message', options: ['leave a message', 'give a message', 'write a message'], sentence: 'She\'s not here. Would you like to ____?' }
+    ]},
+    practice: [
+      { id: 'p6-1', type: 'match', en: '"我稍后回电话"', hint: '用 call back', answer: 'I\'ll call you back later.', options: ['I\'ll call you back later.', 'I\'ll phone again later.', 'I\'ll call you later back.'] },
+      { id: 'p6-2', type: 'choose', question: '"别挂断"用英语怎么说？', options: [{ text: 'Don\'t hang up', correct: true }, { text: 'Don\'t drop the phone', correct: false }, { text: 'Don\'t stop talking', correct: false }] },
+      { id: 'p6-3', type: 'order', question: '排序：我想留言', segments: ['I', "would like to", 'leave', 'a', 'message'], answer: 'I would like to leave a message' }
+    ],
+    wrapup: { summary: '今天学了 6 个打电话的必备短语！', phrases: ['put you through', 'hold on', 'hang up', 'call back', 'missed call', 'leave a message'], tip: '💡 下次接英文电话，试试用 "Hold on, please." 或 "I\'ll call you back."' }
+  },
+
+  'lesson-7': {
+    warmup: { intro: '🧳 马上到假期了！Lily 和 Tom 在讨论周末出游计划。', question: '你喜欢旅行吗？你最喜欢去哪里？', hint: 'Do you like traveling? Where\'s your favorite place?' },
+    phrases: [
+      { en: 'get away', cn: '出去走走/度假', example: 'I really need to get away for the weekend.', note: 'get away from it all = 远离一切，去度假' },
+      { en: 'check in', cn: '办理入住', example: 'We can check in at the hotel at 3 PM.', note: 'check in = 入住酒店，check in online = 在线值机' },
+      { en: 'check out', cn: '退房', example: 'Check out is at 11 AM.', note: 'check out = 退房；也可以表示"看看"（Check this out!）' },
+      { en: 'sightseeing', cn: '观光游览', example: 'We spent the whole day sightseeing in the city.', note: 'go sightseeing = 去观光，sightseeing tour = 观光团' },
+      { en: 'book in advance', cn: '提前预订', example: 'You should book the tickets in advance.', note: 'in advance = 提前；book/reserve = 预订' },
+      { en: 'pack your bags', cn: '打包行李', example: 'Don\'t forget to pack your bags tonight!', note: 'pack = 打包，unpack = 拆包' }
+    ],
+    dialogue: { context: 'Lily 和 Tom 在讨论周末出游计划', lines: [
+      { speaker: 'Lily', en: 'I really need to get away this weekend. I\'m so tired!', cn: '我这周末真的需要出去走走。太累了！' },
+      { speaker: 'Tom', en: 'Me too! How about a trip to the beach?', cn: '我也是！去海边怎么样？' },
+      { speaker: 'Lily', en: 'Sounds perfect! Let me check if we can check in on Saturday morning.', cn: '听起来完美！我看看周六早上能不能入住。' },
+      { speaker: 'Tom', en: 'We should book in advance – it\'s peak season.', cn: '我们应该提前订 — 现在是旺季。' },
+      { speaker: 'Lily', en: 'Good point. And we can do some sightseeing on Sunday before checking out.', cn: '说得对。周日退房前我们可以去观光一下。' },
+      { speaker: 'Tom', en: 'Okay, I\'ll start packing my bags tonight!', cn: '好，我今晚就开始打包！' }
+    ]},
+    fill: { instruction: '选择正确的短语完成句子', items: [
+      { correct: 'get away', options: ['get away', 'go away', 'run away'], sentence: 'I need to ____ this weekend. I\'m stressed!' },
+      { correct: 'check in', options: ['check in', 'check on', 'check at'], sentence: 'We can ____ at the hotel after 2 PM.' },
+      { correct: 'book in advance', options: ['book in advance', 'book late', 'book recently'], sentence: 'It\'s cheaper if you ____.' }
+    ]},
+    practice: [
+      { id: 'p7-1', type: 'match', en: '"我们周日退房"', hint: '用 check out', answer: 'We check out on Sunday.', options: ['We check out on Sunday.', 'We go out on Sunday.', 'We leave hotel on Sunday.'] },
+      { id: 'p7-2', type: 'choose', question: '"观光"用英语怎么说？', options: [{ text: 'sightseeing', correct: true }, { text: 'sightlooking', correct: false }, { text: 'viewseeing', correct: false }] },
+      { id: 'p7-3', type: 'order', question: '排序：别忘了打包行李', segments: ['Don\'t', 'forget', 'to', 'pack', 'your', 'bags'], answer: 'Don\'t forget to pack your bags' }
+    ],
+    wrapup: { summary: '今天学了 6 个旅行相关的实用短语！', phrases: ['get away', 'check in', 'check out', 'sightseeing', 'book in advance', 'pack your bags'], tip: '💡 下次旅行订酒店时，试试用英语和前台交流！' }
+  },
+
+  'lesson-8': {
+    warmup: { intro: '🏥 身体不舒服的时候，用英语怎么表达？来看看 Tom 看医生的经历。', question: '你最近身体怎么样？你知道怎么用英语描述症状吗？', hint: 'How do you describe your symptoms in English?' },
+    phrases: [
+      { en: 'not feeling well', cn: '不舒服', example: 'I\'m not feeling well. I think I caught a cold.', note: 'feel well = 感觉好，not feeling well = 感觉不舒服' },
+      { en: 'make an appointment', cn: '预约', example: 'You should make an appointment with the doctor.', note: 'appointment = 预约（医疗/商务），reservation = 预约（餐厅/酒店）' },
+      { en: 'prescribe', cn: '开药/开处方', example: 'The doctor prescribed some antibiotics.', note: 'prescription = 处方/处方药，over-the-counter = 非处方药' },
+      { en: 'side effects', cn: '副作用', example: 'This medicine may have some side effects.', note: 'side effect = 副作用，常见如 drowsiness（嗜睡）' },
+      { en: 'take temperature', cn: '量体温', example: 'Let me take your temperature first.', note: 'take temperature = 量体温，have a fever = 发烧' },
+      { en: 'get some rest', cn: '休息一下', example: 'The doctor said I need to get some rest.', note: '医生最常说的话 = get some rest and drink more water' }
+    ],
+    dialogue: { context: 'Tom 感觉不舒服，去了诊所', lines: [
+      { speaker: 'Receptionist', en: 'Do you have an appointment?', cn: '您有预约吗？' },
+      { speaker: 'Tom', en: 'No, I didn\'t make one. I\'m not feeling well today.', cn: '没有预约。我今天感觉不太舒服。' },
+      { speaker: 'Receptionist', en: 'No problem. The doctor can see you in 15 minutes.', cn: '没关系。医生15分钟后可以看您。' },
+      { speaker: 'Doctor', en: 'Let me take your temperature. You have a slight fever.', cn: '我量一下体温。你有点发烧。' },
+      { speaker: 'Tom', en: 'Is it serious? Do I need to take medicine?', cn: '严重吗？需要吃药吗？' },
+      { speaker: 'Doctor', en: 'I\'ll prescribe some medicine. Take it after meals. The side effects are mild. And get some rest!', cn: '我给你开点药。饭后服用。副作用很小。要多休息！' }
+    ]},
+    fill: { instruction: '选择正确的短语填入句子', items: [
+      { correct: 'not feeling well', options: ['not feeling well', 'not looking well', 'not being well'], sentence: 'I\'m ____. I think I need to see a doctor.' },
+      { correct: 'make an appointment', options: ['make an appointment', 'do an appointment', 'take an appointment'], sentence: 'You should ____ with the dentist.' },
+      { correct: 'get some rest', options: ['get some rest', 'take some rest', 'do some rest'], sentence: 'The doctor told me to ____.' }
+    ]},
+    practice: [
+      { id: 'p8-1', type: 'match', en: '"医生开了药"', hint: '用 prescribe', answer: 'The doctor prescribed some medicine.', options: ['The doctor prescribed some medicine.', 'The doctor gave some medicine.', 'The doctor wrote medicine.'] },
+      { id: 'p8-2', type: 'choose', question: '"副作用"用英语怎么说？', options: [{ text: 'side effects', correct: true }, { text: 'side results', correct: false }, { text: 'extra effects', correct: false }] },
+      { id: 'p8-3', type: 'order', question: '排序：我需要量一下体温', segments: ['Let', 'me', 'take', 'your', 'temperature'], answer: 'Let me take your temperature' }
+    ],
+    wrapup: { summary: '今天学了 6 个看病相关的实用短语！', phrases: ['not feeling well', 'make an appointment', 'prescribe', 'side effects', 'take temperature', 'get some rest'], tip: '💡 记住：生病时用 "I\'m not feeling well" 开头，医生就明白了！' }
+  },
+
+  'lesson-9': {
+    warmup: { intro: '🏠 Lily 找到了一个新公寓，来看看她和房东的沟通。', question: '你租过房吗？租房时最关心什么？', hint: 'Have you ever rented an apartment? What matters most to you?' },
+    phrases: [
+      { en: 'lease agreement', cn: '租赁合同', example: 'Please read the lease agreement carefully before signing.', note: 'lease = 租约，agreement = 协议/合同' },
+      { en: 'security deposit', cn: '押金', example: 'The security deposit is one month\'s rent.', note: 'deposit = 押金/保证金，退租时退还' },
+      { en: 'utilities included', cn: '含水电费', example: 'The rent is $1200 per month, utilities included.', note: 'utilities = 水电燃气等公共事业费' },
+      { en: 'move in', cn: '搬入', example: 'We can move in on the first of next month.', note: 'move in = 搬入；move out = 搬出' },
+      { en: 'landlord', cn: '房东', example: 'The landlord is very nice and responsive.', note: 'landlord = 房东（男），landlady = 房东（女）' },
+      { en: 'sign the contract', cn: '签合同', example: 'We need to sign the contract before moving in.', note: 'sign = 签字，contract = 合同（比 agreement 更正式）' }
+    ],
+    dialogue: { context: 'Lily 在看一个公寓，和房东 Mrs. Wang 在沟通', lines: [
+      { speaker: 'Mrs. Wang', en: 'Welcome! Let me show you around the apartment.', cn: '欢迎！我带你看看这个公寓。' },
+      { speaker: 'Lily', en: 'It\'s lovely! What\'s the monthly rent?', cn: '挺不错的！月租多少？' },
+      { speaker: 'Mrs. Wang', en: '$1500 per month, utilities included. Security deposit is one month\'s rent.', cn: '1500 美元一个月，含水电。押金是一个月房租。' },
+      { speaker: 'Lily', en: 'That sounds reasonable. When can I move in?', cn: '听起来合理。我什么时候可以搬进来？' },
+      { speaker: 'Mrs. Wang', en: 'Anytime next week. If you decide to take it, we\'ll sign the contract.', cn: '下周随时可以。如果你决定要租，我们就签合同。' },
+      { speaker: 'Lily', en: 'Great! Let me read the lease agreement carefully first.', cn: '太好了！我先仔细看一下租赁合同。' }
+    ]},
+    fill: { instruction: '选择正确的短语填入句子', items: [
+      { correct: 'lease agreement', options: ['lease agreement', 'rent paper', 'house document'], sentence: 'Please read the ____ carefully before signing.' },
+      { correct: 'security deposit', options: ['security deposit', 'safe money', 'insurance fee'], sentence: 'The ____ is usually one or two months\' rent.' },
+      { correct: 'move in', options: ['move in', 'come in', 'go in'], sentence: 'We can ____ on the first of next month.' }
+    ]},
+    practice: [
+      { id: 'p9-1', type: 'match', en: '"房东人很好"', hint: '用 landlord', answer: 'The landlord is very nice.', options: ['The landlord is very nice.', 'The house owner is nice.', 'The room boss is nice.'] },
+      { id: 'p9-2', type: 'choose', question: '"含水电费"用英语怎么说？', options: [{ text: 'utilities included', correct: true }, { text: 'water included', correct: false }, { text: 'all fees included', correct: false }] },
+      { id: 'p9-3', type: 'order', question: '排序：我们下周签合同', segments: ['We', 'will', 'sign', 'the', 'contract', 'next', 'week'], answer: 'We will sign the contract next week' }
+    ],
+    wrapup: { summary: '今天学了 6 个租房相关的实用短语！', phrases: ['lease agreement', 'security deposit', 'utilities included', 'move in', 'landlord', 'sign the contract'], tip: '💡 在国外租房时，一定要先问清楚 "Are utilities included?"' }
+  },
+
+  'lesson-10': {
+    warmup: { intro: '🎯 恭喜你完成了日常场景的全部课程！这节课我们来一次综合大挑战。', question: '回顾一下，你觉得哪个场景的短语最有用？', hint: 'Looking back, which scenario\'s phrases are most useful to you?' },
+    phrases: [
+      { en: 'wake up + grab a bite', cn: '醒来 + 随便吃点', example: 'I wake up, grab a bite, and head to work.', note: '把两个短语连起来用，就像说中文一样自然' },
+      { en: 'my treat + split the bill', cn: '我请客 vs AA制', example: 'It\'s my treat this time. We can split the bill next time.', note: '两个短语对比记忆，请客 vs 平摊' },
+      { en: 'catch up + make plans', cn: '叙旧 + 约时间', example: 'Let\'s catch up and make plans for the weekend.', note: '约朋友时的两个关键动作' },
+      { en: 'on sale + out of stock', cn: '打折 vs 缺货', example: 'It\'s on sale but the size I want is out of stock.', note: '购物的好消息和坏消息' },
+      { en: 'get away + book in advance', cn: '出行 + 提前订', example: 'If you want to get away, book in advance.', note: '旅行的黄金法则' },
+      { en: 'not feeling well + get some rest', cn: '不舒服 + 多休息', example: 'If you\'re not feeling well, just get some rest.', note: '关心他人的万能句' }
+    ],
+    dialogue: { context: '模拟场景：Lily 的一天 — 混合前面9课的内容', lines: [
+      { speaker: 'Narrator', en: '☀️ Morning — Lily wakes up at 7 and grabs a bite.', cn: '早上 — Lily 7点醒来，随便吃了点东西。' },
+      { speaker: 'Narrator', en: '🚇 She hops on the subway. It\'s rush hour — packed like sardines!', cn: '她跳上地铁。高峰期 — 挤得像沙丁鱼！' },
+      { speaker: 'Narrator', en: '☕ At lunch, she grabs a coffee with a colleague. It\'s her treat.', cn: '午餐时，她和同事喝了杯咖啡。她请客。' },
+      { speaker: 'Narrator', en: '📞 She gets a call. "Hold on, I\'ll put you through."', cn: '她接到一个电话。"稍等，我帮您接通。"' },
+      { speaker: 'Narrator', en: '🛍️ After work, she goes shopping and finds a dress on sale!', cn: '下班后逛街，发现一条裙子在打折！' },
+      { speaker: 'Narrator', en: '🎉 She calls Amy: "What are you up to this weekend? Let\'s catch up!"', cn: '她打给 Amy："这周末干嘛呢？咱们叙叙旧！"' }
+    ]},
+    fill: { instruction: '综合填空 — 选择合适的短语', items: [
+      { correct: 'grab a bite', options: ['grab a bite', 'grab a sleep', 'grab a walk'], sentence: 'I usually ____ before heading to work.' },
+      { correct: 'my treat', options: ['my treat', 'my turn', 'my share'], sentence: 'Don\'t worry about the coffee — ____!' },
+      { correct: 'get away', options: ['get away', 'get out', 'get lost'], sentence: 'I really need to ____ this weekend.' }
+    ]},
+    practice: [
+      { id: 'p10-1', type: 'match', en: '"我刷卡上了地铁"', hint: '综合运用', answer: 'I swiped my card and hopped on the subway.', options: ['I swiped my card and hopped on the subway.', 'I used my card and got on subway.', 'I paid and went to subway.'] },
+      { id: 'p10-2', type: 'choose', question: '以下哪个不是正确的短语搭配？', options: [{ text: 'make an appointment', correct: false }, { text: 'packed like sardines', correct: false }, { text: 'cook a coffee', correct: true }] },
+      { id: 'p10-3', type: 'order', question: '排序：我们周末出去走走吧', segments: ["Let's", 'get', 'away', 'this', 'weekend'], answer: "Let's get away this weekend" }
+    ],
+    wrapup: { summary: '🎉 恭喜完成日常场景全部 10 课！', phrases: ['All 60 phrases from daily life!', '场景覆盖：清晨→通勤→午餐→朋友→购物→电话→旅行→看病→租房'], tip: '💡 接下来可以进入金融英语专项课程，学习行业相关的英语表达！' }
+  },
+
+  'lesson-11': {
+    warmup: { intro: '🏦 欢迎来到金融英语！今天学习银行开户的基础对话。', question: '你开过境外银行账户吗？知道用英语怎么说吗？', hint: 'Have you ever opened a bank account abroad?' },
+    phrases: [
+      { en: 'open an account', cn: '开立账户', example: 'I\'d like to open a savings account, please.', note: 'savings account = 储蓄账户，checking account = 支票账户' },
+      { en: 'deposit into', cn: '存入', example: 'I want to deposit $500 into my account.', note: 'deposit = 存入/存款；withdrawal = 取款' },
+      { en: 'withdraw from', cn: '取出/提现', example: 'You can withdraw money from any ATM.', note: 'withdraw = 提取；withdrawal limit = 取款限额' },
+      { en: 'interest rate', cn: '利率', example: 'What\'s the current interest rate for savings accounts?', note: 'interest = 利息；interest rate = 利率；APR = 年化利率' },
+      { en: 'bank statement', cn: '银行对账单', example: 'I need a bank statement for my visa application.', note: 'statement = 账单/流水，也叫 bank statement' },
+      { en: 'service charge', cn: '手续费', example: 'Is there a service charge for international transfers?', note: 'service charge = 服务费/手续费，transfer fee = 转账费' }
+    ],
+    dialogue: { context: 'Lily 在银行开一个新账户', lines: [
+      { speaker: 'Bank Clerk', en: 'Good morning! How can I help you today?', cn: '早上好！今天有什么可以帮您的？' },
+      { speaker: 'Lily', en: 'I\'d like to open a savings account, please.', cn: '我想开一个储蓄账户。' },
+      { speaker: 'Bank Clerk', en: 'Sure. Our current interest rate is 2.5% annually. No service charge for this account.', cn: '好的。我们目前的年利率是 2.5%。这个账户没有手续费。' },
+      { speaker: 'Lily', en: 'Great. How much can I withdraw from an ATM per day?', cn: '太好了。每天ATM取款限额是多少？' },
+      { speaker: 'Bank Clerk', en: 'The daily limit is $500. And you can deposit into this account anytime.', cn: '每日限额 500 美元。您可以随时往这个账户存款。' },
+      { speaker: 'Lily', en: 'Perfect. One more thing — can I get a bank statement at the end of the month?', cn: '完美。还有一件事 — 月底可以给我一份银行对账单吗？' }
+    ]},
+    fill: { instruction: '选择正确的金融短语填入句子', items: [
+      { correct: 'open an account', options: ['open an account', 'start an account', 'begin an account'], sentence: 'I\'d like to ____ at this bank.' },
+      { correct: 'interest rate', options: ['interest rate', 'money rate', 'percent rate'], sentence: 'What\'s the current ____ for savings?' },
+      { correct: 'service charge', options: ['service charge', 'help fee', 'work cost'], sentence: 'Is there a ____ for international transfers?' }
+    ]},
+    practice: [
+      { id: 'p11-1', type: 'match', en: '"我想取500美元"', hint: '用 withdraw', answer: 'I\'d like to withdraw $500, please.', options: ['I\'d like to withdraw $500, please.', 'I want to take $500.', 'I need to pull $500 out.'] },
+      { id: 'p11-2', type: 'choose', question: '"银行对账单"用英语怎么说？', options: [{ text: 'bank statement', correct: true }, { text: 'bank paper', correct: false }, { text: 'bank list', correct: false }] },
+      { id: 'p11-3', type: 'order', question: '排序：我想存500美元到我的账户', segments: ['I', 'want', 'to', 'deposit', '$500', 'into', 'my', 'account'], answer: 'I want to deposit $500 into my account' }
+    ],
+    wrapup: { summary: '今天学了 6 个银行金融常用短语！', phrases: ['open an account', 'deposit into', 'withdraw from', 'interest rate', 'bank statement', 'service charge'], tip: '💡 下次去银行办业务，试试用英语和柜员交流！' }
+  },
+
+  'lesson-12': {
+    warmup: { intro: '📊 想开始投资，但不知道怎么用英语说？来看 Jack 和理财顾问的对话。', question: '你有投资经验吗？你知道 "portfolio" 是什么意思吗？', hint: 'Do you have investment experience?' },
+    phrases: [
+      { en: 'invest in', cn: '投资于', example: 'I want to invest in the stock market.', note: 'invest in + 投资对象，比 buy 更正式' },
+      { en: 'stock market', cn: '股票市场', example: 'The stock market has been volatile this year.', note: 'stock = 股票，stock market = 股市，the market 也可代指' },
+      { en: 'portfolio', cn: '投资组合', example: 'You should diversify your portfolio.', note: 'portfolio 不只有"文件夹"的意思，金融中=投资组合' },
+      { en: 'dividend', cn: '股息/分红', example: 'This stock pays a 3% dividend each year.', note: 'dividend yield = 股息率，pay a dividend = 派息' },
+      { en: 'risk vs reward', cn: '风险与回报', example: 'You need to balance risk vs reward.', note: '投资第一原则：高回报 = 高风险' },
+      { en: 'diversify', cn: '分散投资', example: 'Don\'t put all your eggs in one basket — diversify!', note: 'diversify = 分散，diversification = 分散投资策略' }
+    ],
+    dialogue: { context: 'Jack 在理财顾问办公室咨询投资', lines: [
+      { speaker: 'Jack', en: 'I\'d like to start investing. Where should I begin?', cn: '我想开始投资。应该从哪里开始？' },
+      { speaker: 'Advisor', en: 'First, let\'s talk about your portfolio goals.', cn: '首先，我们来聊聊你的投资组合目标。' },
+      { speaker: 'Jack', en: 'I\'m thinking about the stock market. Any recommendations?', cn: '我在考虑股市。有什么推荐吗？' },
+      { speaker: 'Advisor', en: 'I\'d suggest you diversify — stocks, bonds, and ETFs.', cn: '我建议你分散投资 — 股票、债券和 ETF。' },
+      { speaker: 'Jack', en: 'What about dividend stocks? I want passive income.', cn: '那股息股呢？我想要被动收入。' },
+      { speaker: 'Advisor', en: 'Good idea. But remember, it\'s all about risk vs reward.', cn: '好主意。但记住，一切都是关于风险与回报的平衡。' }
+    ]},
+    fill: { instruction: '选择正确的短语完成句子', items: [
+      { correct: 'invest in', options: ['invest in', 'put money', 'spend on'], sentence: 'I want to ____ the tech sector.' },
+      { correct: 'diversify', options: ['diversify', 'divide', 'separate'], sentence: 'It\'s wise to ____ your investment portfolio.' },
+      { correct: 'risk vs reward', options: ['risk vs reward', 'win vs lose', 'cost vs price'], sentence: 'Every investment involves ____.' }
+    ]},
+    practice: [
+      { id: 'p12-1', type: 'match', en: '"这只股票派发股息"', hint: '用 dividend', answer: 'This stock pays a dividend.', options: ['This stock pays a dividend.', 'This stock gives money.', 'This stock has bonus.'] },
+      { id: 'p12-2', type: 'choose', question: '"投资组合"用英语怎么说？', options: [{ text: 'portfolio', correct: true }, { text: 'portfolio', correct: true }, { text: 'folder', correct: false }] },
+      { id: 'p12-3', type: 'order', question: '排序：不要把鸡蛋放在同一个篮子里', segments: ['Don\'t', 'put', 'all', 'your', 'eggs', 'in', 'one', 'basket'], answer: 'Don\'t put all your eggs in one basket' }
+    ],
+    wrapup: { summary: '今天学了 6 个投资入门金融短语！', phrases: ['invest in', 'stock market', 'portfolio', 'dividend', 'risk vs reward', 'diversify'], tip: '💡 试试用英语说："I want to diversify my portfolio."' }
+  },
+
+  'lesson-13': {
+    warmup: { intro: '📋 季度财报来了！来看看公司会议上大家怎么讨论财务数据。', question: '你平时看公司财报吗？知道 "revenue" 和 "profit" 的区别吗？', hint: 'Do you read financial reports? Revenue vs Profit?' },
+    phrases: [
+      { en: 'quarterly earnings', cn: '季度收益', example: 'The company reported strong quarterly earnings.', note: 'quarterly = 每季度的，earnings report = 财报' },
+      { en: 'revenue growth', cn: '营收增长', example: 'Revenue growth was 15% year-over-year.', note: 'revenue = 营收（还没扣成本），profit = 利润（扣完成本）' },
+      { en: 'balance sheet', cn: '资产负债表', example: 'Let\'s review the balance sheet for Q3.', note: 'balance sheet = 资产负债表，assets = 资产，liabilities = 负债' },
+      { en: 'cash flow', cn: '现金流', example: 'We need to improve our cash flow situation.', note: 'cash flow = 现金流，positive/negative cash flow' },
+      { en: 'profit margin', cn: '利润率', example: 'Our profit margin has increased by 5%.', note: 'profit margin = 利润率，gross margin = 毛利率' },
+      { en: 'fiscal year', cn: '财年', example: 'The fiscal year ends in December.', note: 'fiscal year (FY) = 财年，不一定等于自然年' }
+    ],
+    dialogue: { context: '季度财报会议上，团队在讨论业绩', lines: [
+      { speaker: 'Manager', en: 'Let\'s start with this quarter\'s earnings report.', cn: '我们先来看本季度的财报。' },
+      { speaker: 'Analyst', en: 'Revenue growth is strong — up 20% from last year.', cn: '营收增长强劲 — 同比增长 20%。' },
+      { speaker: 'Manager', en: 'What about the balance sheet? Are we in good shape?', cn: '资产负债表呢？我们状况良好吗？' },
+      { speaker: 'Analyst', en: 'Yes, cash flow is positive and profit margins are improving.', cn: '是的，现金流为正，利润率也在改善。' },
+      { speaker: 'Manager', en: 'Great. And our fiscal year targets — are we on track?', cn: '很好。我们的财年目标 — 能按计划达成吗？' },
+      { speaker: 'Analyst', en: 'We\'re slightly ahead of projections. Good news!', cn: '我们略微超过了预期。好消息！' }
+    ]},
+    fill: { instruction: '选择正确的短语完成句子', items: [
+      { correct: 'quarterly earnings', options: ['quarterly earnings', 'monthly income', 'yearly profit'], sentence: 'The company released its ____ report yesterday.' },
+      { correct: 'cash flow', options: ['cash flow', 'money flow', 'fund move'], sentence: 'Small businesses often struggle with ____.' },
+      { correct: 'profit margin', options: ['profit margin', 'money edge', 'gain space'], sentence: 'We need to increase our ____ to stay competitive.' }
+    ]},
+    practice: [
+      { id: 'p13-1', type: 'match', en: '"营收同比增长了10%"', hint: '用 revenue growth', answer: 'Revenue growth was 10% year-over-year.', options: ['Revenue growth was 10% year-over-year.', 'Income grew 10% this year.', 'Money went up 10%.'] },
+      { id: 'p13-2', type: 'choose', question: '"资产负债表"用英语怎么说？', options: [{ text: 'balance sheet', correct: true }, { text: 'balance paper', correct: false }, { text: 'equal table', correct: false }] },
+      { id: 'p13-3', type: 'order', question: '排序：我们的利润率提高了', segments: ['Our', 'profit', 'margin', 'has', 'improved'], answer: 'Our profit margin has improved' }
+    ],
+    wrapup: { summary: '今天学了 6 个公司财报相关短语！', phrases: ['quarterly earnings', 'revenue growth', 'balance sheet', 'cash flow', 'profit margin', 'fiscal year'], tip: '💡 下次看财报时，试着用英语理解这些关键指标！' }
+  },
+
+  'lesson-14': {
+    warmup: { intro: '🛡️ 保险是金融的重要一环。来看看 Linda 怎么咨询保险方案。', question: '你买过保险吗？你知道 "premium" 在保险里是什么意思吗？', hint: 'Have you bought insurance before? Do you know what "premium" means?' },
+    phrases: [
+      { en: 'insurance policy', cn: '保险单/保险合同', example: 'I need to review my insurance policy carefully.', note: 'policy = 保单，take out a policy = 购买保险' },
+      { en: 'premium', cn: '保费', example: 'The monthly premium is $200.', note: 'premium = 保费（定期缴纳），one-time premium = 一次性缴费' },
+      { en: 'coverage', cn: '保障范围', example: 'Does this plan offer full coverage?', note: 'coverage = 保障范围，health coverage = 健康保障' },
+      { en: 'file a claim', cn: '申请理赔', example: 'You can file a claim online.', note: 'claim = 索赔，file/submit a claim = 提交理赔申请' },
+      { en: 'deductible', cn: '免赔额', example: 'The deductible is $500 per incident.', note: 'deductible = 自己先付的部分，超过的部分保险公司赔' },
+      { en: 'beneficiary', cn: '受益人', example: 'You can name your spouse as the beneficiary.', note: 'beneficiary = 受益人，可以是一个人或多个人' }
+    ],
+    dialogue: { context: 'Linda 在保险公司咨询健康保险方案', lines: [
+      { speaker: 'Agent', en: 'Welcome! Are you looking for a new insurance policy?', cn: '欢迎！您在找新的保险方案吗？' },
+      { speaker: 'Linda', en: 'Yes, I need health insurance. What\'s the monthly premium?', cn: '是的，我需要健康保险。月保费是多少？' },
+      { speaker: 'Agent', en: 'It depends on the coverage you choose. Basic plans start at $150.', cn: '取决于您选择的保障范围。基础方案 $150 起。' },
+      { speaker: 'Linda', en: 'What about the deductible? Is it reasonable?', cn: '免赔额呢？合理吗？' },
+      { speaker: 'Agent', en: 'Only $300. And you can file a claim online easily.', cn: '只有 $300。而且可以在线轻松申请理赔。' },
+      { speaker: 'Linda', en: 'Great. And can I change the beneficiary later if needed?', cn: '太好了。以后如果需要，我可以变更受益人吗？' }
+    ]},
+    fill: { instruction: '选择正确的短语填入句子', items: [
+      { correct: 'premium', options: ['premium', 'price', 'fee'], sentence: 'The insurance ____ is due on the 1st of each month.' },
+      { correct: 'coverage', options: ['coverage', 'cover', 'protection'], sentence: 'Does this plan offer dental ____?' },
+      { correct: 'file a claim', options: ['file a claim', 'make a claim', 'do a claim'], sentence: 'You can ____ online through our website.' }
+    ]},
+    practice: [
+      { id: 'p14-1', type: 'match', en: '"受益人是我妻子"', hint: '用 beneficiary', answer: 'My wife is the beneficiary.', options: ['My wife is the beneficiary.', 'My wife gets the money.', 'My wife is the receiver.'] },
+      { id: 'p14-2', type: 'choose', question: '"免赔额"用英语怎么说？', options: [{ text: 'deductible', correct: true }, { text: 'deductable', correct: false }, { text: 'reduce fee', correct: false }] },
+      { id: 'p14-3', type: 'order', question: '排序：我需要申请理赔', segments: ['I', 'need', 'to', 'file', 'a', 'claim'], answer: 'I need to file a claim' }
+    ],
+    wrapup: { summary: '今天学了 6 个保险业务常用短语！', phrases: ['insurance policy', 'premium', 'coverage', 'file a claim', 'deductible', 'beneficiary'], tip: '💡 下次买保险时，用英语问一句："What\'s the coverage and deductible?"' }
+  },
+
+  'lesson-15': {
+    warmup: { intro: '🤝 商务会议中怎么表达观点？来看看一次项目进度会议。', question: '你参加过英文会议吗？哪些表达你觉得最有用？', hint: 'Have you attended meetings in English? What phrases are most useful?' },
+    phrases: [
+      { en: 'circle back', cn: '回头再说/之后再讨论', example: 'Let\'s circle back to this point later.', note: '会议高频短语！不当场决定，先放在一边之后讨论' },
+      { en: 'agenda', cn: '会议议程', example: 'Here\'s the agenda for today\'s meeting.', note: 'agenda = 议程，on the agenda = 在议程上' },
+      { en: 'action items', cn: '待办事项/行动项', example: 'Let\'s summarize the action items before we wrap up.', note: '会议结束前一定要确认 action items = 谁做什么' },
+      { en: 'follow up', cn: '跟进', example: 'I\'ll follow up with you via email.', note: 'follow up on something = 跟进某事，follow up with someone = 找某人跟进' },
+      { en: 'Q&A', cn: '问答环节', example: 'We\'ll have a Q&A session at the end.', cnNote: 'Q&A = Questions and Answers，读作 "cue-and-ey"' },
+      { en: 'wrap up', cn: '总结/结束', example: 'Let\'s wrap up the meeting with some key takeaways.', note: 'wrap up = 结束/总结，也可以说 sum up' }
+    ],
+    dialogue: { context: '部门周会，经理在主持项目进度讨论', lines: [
+      { speaker: 'Manager', en: 'Good morning, everyone. Let\'s look at the agenda.', cn: '大家早上好。我们先看一下议程。' },
+      { speaker: 'Alex', en: 'The Q3 numbers are ready. Should I present them now?', cn: 'Q3 数据准备好了。我现在汇报吗？' },
+      { speaker: 'Manager', en: 'Let\'s circle back to that. First, let\'s review action items from last week.', cn: '那个先放一放。先回顾上周的行动项。' },
+      { speaker: 'Linda', en: 'I followed up with the client. They\'re happy with our proposal.', cn: '我跟进了客户。他们对我们的方案很满意。' },
+      { speaker: 'Manager', en: 'Great. Any questions before we move on? We\'ll have a Q&A at the end.', cn: '很好。继续之前有问题吗？最后会有问答环节。' },
+      { speaker: 'Manager', en: 'OK, let\'s wrap up. Action items are in the email I\'ll send out.', cn: '好，我们来总结。行动项我会通过邮件发出。' }
+    ]},
+    fill: { instruction: '选择正确的短语完成句子', items: [
+      { correct: 'agenda', options: ['agenda', 'schedule', 'list'], sentence: 'The ____ for today\'s meeting is on the table.' },
+      { correct: 'action items', options: ['action items', 'work list', 'task list'], sentence: 'Let\'s review the ____ from last week.' },
+      { correct: 'wrap up', options: ['wrap up', 'end up', 'close up'], sentence: 'Let\'s ____ the meeting with a summary.' }
+    ]},
+    practice: [
+      { id: 'p15-1', type: 'match', en: '"这个我们回头再讨论"', hint: '用 circle back', answer: 'Let\'s circle back to this later.', options: ['Let\'s circle back to this later.', 'Let\'s come back later.', 'Let\'s talk later.'] },
+      { id: 'p15-2', type: 'choose', question: '"Q&A" 是什么的缩写？', options: [{ text: 'Questions and Answers', correct: true }, { text: 'Quick and Active', correct: false }, { text: 'Quality and Accuracy', correct: false }] },
+      { id: 'p15-3', type: 'order', question: '排序：我会发邮件跟进', segments: ['I\'ll', 'follow', 'up', 'via', 'email'], answer: 'I\'ll follow up via email' }
+    ],
+    wrapup: { summary: '今天学了 6 个商务会议高频短语！', phrases: ['circle back', 'agenda', 'action items', 'follow up', 'Q&A', 'wrap up'], tip: '💡 下次开会用 "Let\'s circle back" 和 "Let\'s wrap up" 试试！' }
+  },
+
+  'lesson-16': {
+    warmup: { intro: '📉 数据分析是金融的核心！来看看团队怎么讨论业绩数据。', question: '你平时看什么数据指标？KPI 是什么意思？', hint: 'What data metrics do you track? Do you know what KPI stands for?' },
+    phrases: [
+      { en: 'year-over-year', cn: '同比（与去年相比）', example: 'Sales increased 12% year-over-year.', note: 'YoY = year-over-year（同比），QoQ = quarter-over-quarter（环比）' },
+      { en: 'outlook', cn: '前景/展望', example: 'The outlook for next quarter is positive.', note: 'outlook = 对未来趋势的看法，market outlook = 市场展望' },
+      { en: 'forecast', cn: '预测', example: 'We forecast 8% growth for the next fiscal year.', note: 'forecast = 预测（数据驱动），比 predict 更正式' },
+      { en: 'on a rolling basis', cn: '滚动计算', example: 'We review the budget on a rolling basis.', note: 'rolling basis = 不是固定的周期，而是持续滚动更新' },
+      { en: 'benchmark', cn: '基准/标杆', example: 'Our performance is above the industry benchmark.', note: 'benchmark = 对标基准，benchmarking = 标杆管理' },
+      { en: 'KPI', cn: '关键绩效指标', example: 'Our main KPI is customer acquisition cost.', note: 'KPI = Key Performance Indicator，读作 "K-P-I" 或 "key pee eye"' }
+    ],
+    dialogue: { context: '数据分析会上，团队在审阅月度业绩指标', lines: [
+      { speaker: 'Analyst', en: 'Let me walk you through the monthly data.', cn: '我来给大家过一遍月度数据。' },
+      { speaker: 'Manager', en: 'How are we doing year-over-year?', cn: '同比表现如何？' },
+      { speaker: 'Analyst', en: 'Revenue is up 15% YoY. That\'s above our forecast.', cn: '营收同比增长 15%。超过了我们的预测。' },
+      { speaker: 'Manager', en: 'What about our KPIs? Are we on track?', cn: '关键指标呢？按计划进行吗？' },
+      { speaker: 'Analyst', en: 'Most KPIs are green. But we\'re slightly below the industry benchmark on retention.', cn: '大部分 KPI 都是绿色。但留存率略低于行业基准。' },
+      { speaker: 'Manager', en: 'Let\'s review the data on a rolling basis and adjust our outlook accordingly.', cn: '我们滚动审查数据，相应调整展望。' }
+    ]},
+    fill: { instruction: '选择正确的短语填入句子', items: [
+      { correct: 'year-over-year', options: ['year-over-year', 'month-over-month', 'day-over-day'], sentence: 'Profits grew 20% ____.' },
+      { correct: 'forecast', options: ['forecast', 'guess', 'wish'], sentence: 'Our ____ for Q4 is conservative.' },
+      { correct: 'KPI', options: ['KPI', 'CPA', 'ROI'], sentence: 'Customer satisfaction is our main ____.' }
+    ]},
+    practice: [
+      { id: 'p16-1', type: 'match', en: '"我们超过了行业基准"', hint: '用 benchmark', answer: 'We exceeded the industry benchmark.', options: ['We exceeded the industry benchmark.', 'We are better than others.', 'We passed the standard.'] },
+      { id: 'p16-2', type: 'choose', question: '"同比"用英语怎么说？', options: [{ text: 'year-over-year', correct: true }, { text: 'year-by-year', correct: false }, { text: 'year-after-year', correct: false }] },
+      { id: 'p16-3', type: 'order', question: '排序：明年的前景是乐观的', segments: ['The', 'outlook', 'for', 'next', 'year', 'is', 'positive'], answer: 'The outlook for next year is positive' }
+    ],
+    wrapup: { summary: '今天学了 6 个报表数据分析短语！', phrases: ['year-over-year', 'outlook', 'forecast', 'on a rolling basis', 'benchmark', 'KPI'], tip: '💡 下次看数据时试试用 "year-over-year" 和 "benchmark" 来表达！' }
+  },
+
+  'lesson-17': {
+    warmup: { intro: '🌍 市场在波动！看看两个金融从业者怎么讨论市场动态。', question: '你知道 "牛市" 和 "熊市" 用英语怎么说吗？', hint: 'Do you know "bull market" and "bear market" in English?' },
+    phrases: [
+      { en: 'market volatility', cn: '市场波动', example: 'Market volatility has increased due to global uncertainty.', note: 'volatility = 波动性，volatile = 波动的' },
+      { en: 'bull market', cn: '牛市', example: 'We\'ve been in a bull market for the past five years.', note: 'bull market = 上涨市场，bullish = 看涨的' },
+      { en: 'bear market', cn: '熊市', example: 'A bear market is when prices fall by 20% or more.', note: 'bear market = 下跌市场，bearish = 看跌的' },
+      { en: 'inflation', cn: '通货膨胀', example: 'Inflation is at a 10-year high.', note: 'inflation = 通胀，deflation = 通缩，CPI = 消费者物价指数' },
+      { en: 'economic outlook', cn: '经济前景', example: 'The economic outlook remains uncertain.', note: 'economic = 经济的，outlook = 展望/前景' },
+      { en: 'GDP growth', cn: 'GDP增长', example: 'GDP growth slowed to 2% this quarter.', note: 'GDP = Gross Domestic Product（国内生产总值）' }
+    ],
+    dialogue: { context: '两位金融分析师在午餐时聊市场', lines: [
+      { speaker: 'Amy', en: 'Did you see the market today? So much volatility!', cn: '你今天看市场了吗？波动好大！' },
+      { speaker: 'Ben', en: 'I know. After five years of a bull market, people are nervous.', cn: '我知道。经历了五年牛市，大家都很紧张。' },
+      { speaker: 'Amy', en: 'Do you think we\'re heading into a bear market?', cn: '你觉得我们正在进入熊市吗？' },
+      { speaker: 'Ben', en: 'Hard to say. Inflation is high, but GDP growth is still positive.', cn: '难说。通胀在高位，但 GDP 增长还是正的。' },
+      { speaker: 'Amy', en: 'The economic outlook looks mixed. Some sectors are strong.', cn: '经济前景好坏参半。有些板块很强。' },
+      { speaker: 'Ben', en: 'Agreed. I\'m cautiously optimistic. Let\'s see how Q4 plays out.', cn: '同意。我谨慎乐观。看 Q4 怎么走吧。' }
+    ]},
+    fill: { instruction: '选择正确的短语完成句子', items: [
+      { correct: 'market volatility', options: ['market volatility', 'market shaking', 'market moving'], sentence: 'Investors are concerned about ____.' },
+      { correct: 'bull market', options: ['bull market', 'cow market', 'ox market'], sentence: 'Stock prices have been rising — we\'re in a ____.' },
+      { correct: 'inflation', options: ['inflation', 'expansion', 'influence'], sentence: 'High ____ means the cost of living goes up.' }
+    ]},
+    practice: [
+      { id: 'p17-1', type: 'match', en: '"我们正在进入熊市"', hint: '用 bear market', answer: 'We are heading into a bear market.', options: ['We are heading into a bear market.', 'The market is going down.', 'The bear is coming.'] },
+      { id: 'p17-2', type: 'choose', question: '"GDP"的全称是什么？', options: [{ text: 'Gross Domestic Product', correct: true }, { text: 'General Domestic Product', correct: false }, { text: 'Gross Development Plan', correct: false }] },
+      { id: 'p17-3', type: 'order', question: '排序：经济前景不确定', segments: ['The', 'economic', 'outlook', 'is', 'uncertain'], answer: 'The economic outlook is uncertain' }
+    ],
+    wrapup: { summary: '今天学了 6 个市场讨论常用短语！', phrases: ['market volatility', 'bull market', 'bear market', 'inflation', 'economic outlook', 'GDP growth'], tip: '💡 看财经新闻时留意这几个词，你会发现它们经常出现！' }
+  },
+
+  'lesson-18': {
+    warmup: { intro: '✍️ 谈判是金融业务中的核心技能。来看看两家公司怎么谈合作。', question: '你有过谈判经验吗？用英语谈判最重要的是什么？', hint: 'Have you ever negotiated a deal in English?' },
+    phrases: [
+      { en: 'negotiate terms', cn: '谈判条款', example: 'We need to negotiate the terms of the agreement.', note: 'terms = 条款/条件，negotiate terms = 谈条件' },
+      { en: 'due diligence', cn: '尽职调查', example: 'We\'re conducting due diligence on the target company.', note: 'due diligence (DD) = 尽职调查，收购前必须做的功课' },
+      { en: 'sign off', cn: '签字批准', example: 'The CEO needs to sign off on this deal.', note: 'sign off = 最终签字确认，也可指"同意"' },
+      { en: 'close the deal', cn: '达成交易/成交', example: 'We\'re hoping to close the deal by Friday.', cnNote: 'close the deal = 完成交易，也叫 close' },
+      { en: 'leverage', cn: '杠杆/优势', example: 'Our technology gives us leverage in the negotiation.', note: 'leverage 两个意思：金融=杠杆，谈判=优势/筹码' },
+      { en: 'stakeholder', cn: '利益相关者', example: 'We need to get all stakeholders on board.', note: 'stakeholder = 利益相关方，包括股东/员工/客户等' }
+    ],
+    dialogue: { context: '两家公司在谈判一项合作交易', lines: [
+      { speaker: 'Company A', en: 'Let\'s sit down and negotiate the terms.', cn: '我们坐下来谈谈合作条款吧。' },
+      { speaker: 'Company B', en: 'Agreed. But we need to complete due diligence first.', cn: '同意。但我们得先完成尽职调查。' },
+      { speaker: 'Company A', en: 'Of course. Our financials are transparent.', cn: '当然。我们的财务状况很透明。' },
+      { speaker: 'Company B', en: 'Good. Our legal team will sign off once DD is done.', cn: '好的。尽职调查完成后，我们的法务团队会签字批准。' },
+      { speaker: 'Company A', en: 'What about pricing? We have some leverage here.', cn: '价格方面呢？我们在这方面有些筹码。' },
+      { speaker: 'Company B', en: 'Let\'s bring all stakeholders to the table. We can close the deal by next month.', cn: '把所有利益相关方叫到一起。下个月之前可以成交。' }
+    ]},
+    fill: { instruction: '选择正确的短语填入句子', items: [
+      { correct: 'due diligence', options: ['due diligence', 'hard work', 'careful check'], sentence: 'We\'re conducting ____ before the acquisition.' },
+      { correct: 'sign off', options: ['sign off', 'sign in', 'sign up'], sentence: 'The director needs to ____ on the budget.' },
+      { correct: 'close the deal', options: ['close the deal', 'open the deal', 'finish the deal'], sentence: 'We hope to ____ by the end of the month.' }
+    ]},
+    practice: [
+      { id: 'p18-1', type: 'match', en: '"我们需要谈判条款"', hint: '用 negotiate terms', answer: 'We need to negotiate the terms.', options: ['We need to negotiate the terms.', 'We need to talk about prices.', 'We need to discuss rules.'] },
+      { id: 'p18-2', type: 'choose', question: '"利益相关者"用英语怎么说？', options: [{ text: 'stakeholder', correct: true }, { text: 'stockholder', correct: false }, { text: 'shareholder', correct: false }] },
+      { id: 'p18-3', type: 'order', question: '排序：我们周五之前可以成交', segments: ['We', 'can', 'close', 'the', 'deal', 'by', 'Friday'], answer: 'We can close the deal by Friday' }
+    ],
+    wrapup: { summary: '今天学了 6 个谈判交易必备短语！', phrases: ['negotiate terms', 'due diligence', 'sign off', 'close the deal', 'leverage', 'stakeholder'], tip: '💡 下次参加商务谈判，试试用 "Let\'s negotiate the terms" 开场！' }
+  }
+}
+
+// ============================================================
+// VOICE UTILITIES
+// ============================================================
+
+function speak(text, rate = 0.85) {
+  if (!window.speechSynthesis) {
+    showToast('当前浏览器不支持语音朗读');
+    return;
+  }
+  window.speechSynthesis.cancel(); // stop any ongoing speech
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-US';
+  utter.rate = rate;
+  // Prefer an English voice
+  const voices = window.speechSynthesis.getVoices();
+  const enVoice = voices.find(v => v.lang.startsWith('en') && v.lang.includes('US'));
+  if (enVoice) utter.voice = enVoice;
+  speechSynthesis.speak(utter);
+}
+
+function isSpeechRecognitionSupported() {
+  return 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window;
+}
+
+function startListening(expectedText, callback) {
+  if (!isSpeechRecognitionSupported()) {
+    callback({ error: 'not-supported' });
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognition = new SR();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 3;
+  recognition.continuous = false;
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript.trim().toLowerCase();
+    const normalizedExpected = expectedText.trim().toLowerCase();
+    // Word-by-word comparison
+    const eWords = normalizedExpected.split(/\s+/);
+    const sWords = transcript.split(/\s+/);
+    let correct = 0;
+    const wordResults = eWords.map((w, i) => {
+      const match = sWords[i] === w;
+      if (match) correct++;
+      return { word: w, matched: match };
+    });
+    const accuracy = eWords.length > 0 ? Math.round(correct / eWords.length * 100) : 0;
+    callback({ transcript, accuracy, wordResults, expected: expectedText });
+  };
+
+  recognition.onerror = (event) => {
+    callback({ error: event.error === 'no-speech' ? 'no-speech' : event.error });
+  };
+
+  recognition.onspeechend = () => {
+    recognition.stop();
+  };
+
+  try {
+    recognition.start();
+  } catch(e) {
+    callback({ error: 'start-failed' });
+  }
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const existing = document.getElementById('toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.id = 'toast';
+  toast.textContent = msg;
+  Object.assign(toast.style, {
+    position: 'fixed', bottom: '100px', left: '50%', transform: 'translateX(-50%)',
+    background: '#1f2937', color: 'white', padding: '10px 24px', borderRadius: '12px',
+    fontSize: '14px', zIndex: '9999', maxWidth: '80%', textAlign: 'center',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.2)', transition: 'opacity 0.3s'
+  });
+  document.body.appendChild(toast);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2500);
+}
+
+// ============================================================
+// STATE
+// ============================================================
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('eb_state_v2')
+    if (raw) return JSON.parse(raw)
+  } catch(e) {}
+  return {
+    page: 'home',
+    currentLessonId: 'lesson-1',
+    profile: { name: '英语学习者', level: 'beginner', joinDate: new Date().toISOString().slice(0,10) },
+    records: [],
+    reviewMonth: null,
+    // Lesson session state
+    session: {
+      currentStep: 0,
+      completedSteps: [],
+      selectedPhrase: null,
+      fillAnswers: {},
+      fillFeedback: {},
+      practiceScores: {},
+      fillResults: [],
+      practiceResults: [],
+      practiceStep: 0,
+      orderSelected: [],
+      showAnswer: false,
+      showPracticeResult: false,
+      showChinese: false,
+      startTime: null,
+      readAloudIdx: 0,
+      readResult: null,
+      isListening: false
+    }
+  }
+}
+
+let S = loadState()
+
+function saveState() {
+  try {
+    localStorage.setItem('eb_state_v2', JSON.stringify(S))
+  } catch(e) {}
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+
+function render(html) {
+  document.getElementById('app').innerHTML = html
+}
+
+function $(sel) { return document.querySelector(sel) }
+function $$(sel) { return document.querySelectorAll(sel) }
+
+function navigate(page, data) {
+  S.page = page
+  S.lessonData = data || null
+  if (page !== 'lesson') {
+    S.session = { currentStep: 0, completedSteps: [], selectedPhrase: null, fillAnswers: {}, fillFeedback: {}, practiceScores: {}, fillResults: [], practiceResults: [], practiceStep: 0, orderSelected: [], showAnswer: false, showPracticeResult: false, showChinese: false, startTime: null, readAloudIdx: 0, readResult: null, isListening: false }
+  }
+  saveState()
+  render(getPage())
+}
+
+function getPage() {
+  switch(S.page) {
+    case 'home': return renderHome()
+    case 'course-daily': return renderCourseDetail(COURSE_A, 'daily')
+    case 'course-finance': return renderCourseDetail(COURSE_B, 'finance')
+    case 'lesson': return renderLesson()
+    case 'profile': return renderProfile()
+    case 'review': return renderMonthlyReview()
+    case 'history': return renderHistory()
+    default: return renderHome()
+  }
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+
+function getCourse(id) {
+  if (id === 'daily') return COURSE_A
+  if (id === 'finance') return COURSE_B
+  return null
+}
+
+function getLesson(id) {
+  return getLessonMeta(id) || null
+}
+
+function getRecords(courseId) {
+  return S.records.filter(r => r.courseId === courseId)
+}
+
+function getRecordsByMonth(monthStr) {
+  return S.records.filter(r => r.date && r.date.startsWith(monthStr))
+}
+
+function calcAccuracy(details) {
+  let correct = 0, total = 0
+  for (const k in details) {
+    correct += details[k].correct || 0
+    total += details[k].total || 0
+  }
+  return total > 0 ? Math.round(correct / total * 100) : 0
+}
+
+function getMonthStr(date) {
+  const d = date ? new Date(date) : new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr)
+  return `${d.getMonth() + 1}月${d.getDate()}日`
+}
+
+function daysBetween(a, b) {
+  return Math.floor((new Date(b) - new Date(a)) / 86400000)
+}
+
+// ============================================================
+// BOTTOM NAV
+// ============================================================
+
+function renderBottomNav(active) {
+  const items = [
+    { id: 'home', icon: '🏠', label: '首页' },
+    { id: 'course-daily', icon: '📚', label: '课程' },
+    { id: 'profile', icon: '📊', label: '档案' },
+    { id: 'review', icon: '📅', label: '复盘' }
+  ]
+  return `
+    <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 px-2 py-1 flex justify-around safe-area-bottom z-20">
+      ${items.map(item => `
+        <button onclick="navigate('${item.id}')" class="flex flex-col items-center py-1 px-3 ${active === item.id ? 'text-primary-500' : 'text-gray-400'}">
+          <span class="text-xl">${item.icon}</span>
+          <span class="text-xs mt-0.5">${item.label}</span>
+        </button>
+      `).join('')}
+    </div>
+  `
+}
+
+// ============================================================
+// PAGE: HOME
+// ============================================================
+
+function renderHome() {
+  const today = new Date().toDateString()
+  const doneToday = S.records.some(r => r.date === new Date().toISOString().slice(0,10))
+  const totalLessons = S.records.length
+  const totalPhrases = [...new Set(S.records.flatMap(r => r.phrasesLearned || []))].length
+  const avgAcc = totalLessons > 0 ? Math.round(S.records.reduce((s, r) => s + r.accuracy, 0) / totalLessons) : 0
+  const recentRecords = S.records.slice(-5).reverse()
+
+  return `
+    <div class="min-h-screen bg-gradient-to-b from-primary-50 to-white pb-20">
+      <!-- Header -->
+      <div class="px-5 pt-6 pb-4">
+        <div class="flex items-center justify-between mb-1">
+          <div>
+            <h1 class="text-2xl font-bold text-gray-800">英语泡泡</h1>
+            <p class="text-gray-400 text-xs">English Buddy</p>
+          </div>
+          <button onclick="navigate('profile')" class="bg-primary-100 text-primary-600 px-3 py-1.5 rounded-full text-sm font-medium">
+            ${S.profile.name} 👤
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="mx-4 grid grid-cols-3 gap-2 mb-4">
+        <div class="bg-white rounded-xl p-3 text-center border border-gray-100">
+          <span class="text-2xl font-bold text-primary-500">${totalLessons}</span>
+          <p class="text-xs text-gray-400 mt-0.5">已学课程</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 text-center border border-gray-100">
+          <span class="text-2xl font-bold text-green-500">${totalPhrases}</span>
+          <p class="text-xs text-gray-400 mt-0.5">掌握短语</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 text-center border border-gray-100">
+          <span class="text-2xl font-bold text-amber-500">${avgAcc}%</span>
+          <p class="text-xs text-gray-400 mt-0.5">平均正确率</p>
+        </div>
+      </div>
+
+      <!-- Daily Check-in + Continue -->
+      <div class="mx-4 mb-4">
+        ${!doneToday ? `
+          <button onclick="startDailyLesson()" class="w-full bg-gradient-to-r from-primary-500 to-primary-600 text-white p-4 rounded-2xl text-left card-hover shadow-md">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-lg font-bold">📖 开始今日学习</p>
+                <p class="text-sm text-primary-200 mt-0.5">每天15分钟，轻松学英语</p>
+              </div>
+              <span class="text-3xl">→</span>
+            </div>
+          </button>
+        ` : `
+          <div class="bg-green-50 rounded-2xl p-4 border border-green-100 text-center">
+            <p class="text-green-700 font-medium">✅ 今日学习已完成！</p>
+            <p class="text-green-500 text-sm mt-1">明天继续加油 💪</p>
+          </div>
+        `}
+      </div>
+
+      <!-- Quick Entry: Two Courses -->
+      <div class="px-4 grid grid-cols-2 gap-3 mb-4">
+        <div onclick="navigate('course-daily')" class="bg-primary-50 rounded-2xl p-4 border border-primary-100 card-hover cursor-pointer">
+          <span class="text-2xl">🌤️</span>
+          <p class="font-bold text-gray-800 mt-1 text-sm">日常场景</p>
+          <p class="text-xs text-gray-400">${getRecords('daily').length} 课完成</p>
+        </div>
+        <div onclick="navigate('course-finance')" class="bg-finance-50 rounded-2xl p-4 border border-finance-100/30 card-hover cursor-pointer">
+          <span class="text-2xl">📈</span>
+          <p class="font-bold text-gray-800 mt-1 text-sm">金融英语</p>
+          <p class="text-xs text-gray-400">${getRecords('finance').length} 课完成</p>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      ${recentRecords.length > 0 ? `
+        <div class="px-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-bold text-gray-700 text-sm">📋 最近学习</h3>
+            <button onclick="navigate('history')" class="text-xs text-primary-500">查看全部 →</button>
+          </div>
+          <div class="space-y-2">
+            ${recentRecords.slice(0, 3).map(r => {
+              const lesson = getLesson(r.lessonId)
+              return `
+                <div class="bg-white rounded-xl p-3 border border-gray-100 flex items-center gap-3">
+                  <span class="text-lg">${r.accuracy >= 80 ? '🌟' : r.accuracy >= 60 ? '👍' : '💪'}</span>
+                  <div class="flex-1">
+                    <p class="text-sm font-medium text-gray-700">${lesson ? lesson.title : r.lessonId}</p>
+                    <p class="text-xs text-gray-400">${formatDate(r.date)} · 正确率 ${r.accuracy}%</p>
+                  </div>
+                  ${r.accuracy >= 80 ? '<span class="badge bg-green-50 text-green-600">优秀</span>' : r.accuracy >= 60 ? '<span class="badge bg-amber-50 text-amber-600">加油</span>' : '<span class="badge bg-red-50 text-red-600">复习</span>'}
+                </div>
+              `
+            }).join('')}
+          </div>
+        </div>
+      ` : `
+        <div class="mx-4 bg-gray-50 rounded-2xl p-6 text-center border border-gray-100">
+          <span class="text-4xl">👋</span>
+          <p class="text-gray-500 mt-2 text-sm">还没有学习记录，开始你的第一课吧！</p>
+        </div>
+      `}
+
+      ${renderBottomNav('home')}
+    </div>
+  `
+}
+
+function startDailyLesson() {
+  // Find the first available lesson
+  for (const unit of COURSE_A.units) {
+    if (unit.lessons.length > 0) {
+      const lesson = getLesson(unit.lessons[0])
+      if (lesson) {
+        S.currentLessonId = unit.lessons[0]
+        S.page = 'lesson'
+        S.session.startTime = Date.now()
+        saveState()
+        render(getPage())
+        return
+      }
+    }
+  }
+}
+
+// ============================================================
+// PAGE: COURSE DETAIL
+// ============================================================
+
+function renderCourseDetail(course, courseId) {
+  const records = getRecords(courseId)
+  const totalLessons = course.units.reduce((s, u) => s + u.lessons.length, 0)
+  const doneLessons = records.length
+  const pct = totalLessons > 0 ? Math.round(doneLessons / totalLessons * 100) : 0
+
+  const color = course.color === 'finance' ? 'finance' : 'primary'
+  const bgColor = course.color === 'finance' ? 'bg-finance-50' : 'bg-primary-50'
+
+  return `
+    <div class="min-h-screen bg-gray-50 pb-20">
+      <!-- Top Bar -->
+      <div class="bg-white px-4 py-3 flex items-center gap-3 border-b border-gray-100 sticky top-0 z-10">
+        <button onclick="navigate('home')" class="text-gray-500 text-xl">←</button>
+        <span class="text-2xl">${course.emoji}</span>
+        <div class="flex-1">
+          <h2 class="font-bold text-gray-800">${course.title}</h2>
+          <p class="text-xs text-gray-400">${course.subtitle}</p>
+        </div>
+      </div>
+
+      <!-- Progress Overview -->
+      <div class="${bgColor} mx-4 mt-3 rounded-2xl p-4 border border-${color}-100">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-medium text-gray-600">总进度</span>
+          <span class="text-sm text-gray-500">${doneLessons}/${totalLessons} 课</span>
+        </div>
+        <div class="bg-white/50 rounded-full h-3 overflow-hidden">
+          <div class="bg-${color}-500 h-full rounded-full transition-all" style="width:${pct}%"></div>
+        </div>
+        <p class="text-xs text-gray-400 mt-2">${course.description}</p>
+      </div>
+
+      <!-- Unit List -->
+      <div class="p-4 space-y-3">
+        ${course.units.map(unit => renderUnitCard(unit, courseId, records)).join('')}
+      </div>
+
+      ${renderBottomNav('course-daily')}
+    </div>
+  `
+}
+
+function renderUnitCard(unit, courseId, records) {
+  const unitRecords = records.filter(r => r.unitId === unit.id)
+  const done = unitRecords.length
+  const total = unit.lessons.length
+  const pct = total > 0 ? Math.round(done/total*100) : 0
+
+  // Calculate unit accuracy
+  const acc = unitRecords.length > 0 ? Math.round(unitRecords.reduce((s, r) => s + r.accuracy, 0) / unitRecords.length) : 0
+
+  const isPlaceholder = total === 0
+
+  return `
+    <div onclick="${isPlaceholder ? '' : `goToLesson('${unit.lessons[0]}')`}" class="bg-white rounded-2xl p-4 border ${isPlaceholder ? 'border-gray-100 opacity-60' : 'border-gray-100 card-hover cursor-pointer'}">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl">${unit.emoji}</span>
+        <div class="flex-1">
+          <h3 class="font-bold text-gray-800">${unit.title}</h3>
+          <p class="text-xs text-gray-400">${unit.subtitle}</p>
+        </div>
+        <span class="text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded-full">${unit.duration}</span>
+      </div>
+      ${!isPlaceholder ? `
+        <div class="mt-3 flex items-center gap-3">
+          <div class="flex-1 bg-gray-100 rounded-full h-2">
+            <div class="bg-primary-500 h-2 rounded-full" style="width:${pct}%"></div>
+          </div>
+          <span class="text-xs text-gray-400">${done}/${total}</span>
+          ${done > 0 ? `<span class="text-xs font-medium ${acc >= 80 ? 'text-green-500' : acc >= 60 ? 'text-amber-500' : 'text-red-400'}">${acc}%</span>` : ''}
+        </div>
+      ` : `
+        <p class="text-xs text-gray-400 mt-2">🔜 即将上线</p>
+      `}
+    </div>
+  `
+}
+
+function goToLesson(lessonId) {
+  const lesson = getLesson(lessonId)
+  if (lesson) {
+    S.currentLessonId = lessonId
+    S.page = 'lesson'
+    S.session.startTime = Date.now()
+    saveState()
+    render(getPage())
+  }
+}
+
+// ============================================================
+// PAGE: LESSON PLAYER
+// ============================================================
+
+const LESSON_STEPS = [
+  { type: 'warmup', title: '今日热身' },
+  { type: 'phrases', title: '核心短语' },
+  { type: 'dialogue', title: '迷你对话' },
+  { type: 'read', title: '跟读训练' },
+  { type: 'fill', title: '开口练' },
+  { type: 'practice', title: '快速练习' },
+  { type: 'wrapup', title: '今日复盘' }
+]
+
+function renderLesson() {
+  const steps = LESSON_STEPS
+  const step = steps[S.session.currentStep]
+  const totalSteps = steps.length
+  const progress = S.session.currentStep / (totalSteps - 1) * 100
+
+  return `
+    <div class="min-h-screen bg-gray-50 flex flex-col">
+      <!-- Top Bar -->
+      <div class="bg-white px-4 py-3 flex items-center gap-3 border-b border-gray-100 sticky top-0 z-10">
+        <button onclick="exitLesson()" class="text-gray-500 text-xl">✕</button>
+        <div class="flex-1">
+          <div class="bg-gray-100 rounded-full h-2">
+            <div class="bg-primary-500 h-2 rounded-full transition-all" style="width:${progress}%"></div>
+          </div>
+        </div>
+        <span class="text-xs text-gray-400">${S.session.currentStep + 1}/${totalSteps}</span>
+      </div>
+
+      <!-- Step Content -->
+      <div class="flex-1 px-4 pt-3 pb-24 overflow-y-auto slide-enter">
+        ${renderStepContent(step.type)}
+      </div>
+
+      <!-- Bottom Button -->
+      <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 px-4 py-3 z-10">
+        ${renderStepButton(step.type)}
+      </div>
+    </div>
+  `
+}
+
+function renderStepContent(type) {
+  switch(type) {
+    case 'warmup': return renderWarmup()
+    case 'phrases': return renderPhrases()
+    case 'dialogue': return renderDialogue()
+    case 'read': return renderReadAloud()
+    case 'fill': return renderFill()
+    case 'practice': return renderPractice()
+    case 'wrapup': return renderWrapup()
+    default: return ''
+  }
+}
+
+function renderStepButton(type) {
+  const totalSteps = LESSON_STEPS.length
+  if (S.session.currentStep >= totalSteps - 1) {
+    return `<button onclick="completeLesson()" class="w-full bg-green-500 text-white py-3 rounded-xl font-medium hover:bg-green-600 transition active:scale-98">✅ 完成今日学习</button>`
+  }
+  const label = S.session.currentStep === 0 ? '开始学习 →' : '继续 →'
+  return `<button onclick="lessonNextStep()" class="w-full bg-primary-500 text-white py-3 rounded-xl font-medium hover:bg-primary-600 transition active:scale-98">${label}</button>`
+}
+
+function renderWarmup() {
+  const data = getLessonData(S.currentLessonId).warmup
+  return `
+    <div class="text-center pt-4 bounce-in">
+      <div class="text-5xl mb-4">🌅</div>
+      <h2 class="text-xl font-bold text-gray-800 mb-3">${data.intro}</h2>
+      <div class="bg-primary-50 rounded-2xl p-5 mt-4 text-left">
+        <p class="text-gray-600 font-medium">🤔 ${data.question}</p>
+        <p class="text-gray-400 text-sm mt-2 italic">${data.hint}</p>
+      </div>
+      <div class="mt-6 text-left bg-white rounded-2xl p-4 border border-gray-100">
+        <p class="text-sm text-gray-400 mb-2">💡 想想看，用英语怎么说？</p>
+        <p class="text-gray-600">可以先在心里默念，后面会学到👇</p>
+      </div>
+    </div>
+  `
+}
+
+function renderPhrases() {
+  const data = getLessonData(S.currentLessonId).phrases
+  return `
+    <div>
+      <p class="text-sm text-gray-400 mb-4">点击查看每个短语的用法 👇</p>
+      <div class="space-y-3">
+        ${data.map((p, i) => `
+          <div class="bg-white rounded-2xl p-4 border border-gray-100 transition ${S.session.selectedPhrase === i ? 'ring-2 ring-primary-300' : 'hover:border-primary-200'}">
+            <div class="flex items-center justify-between">
+              <div class="flex-1 flex items-center gap-2">
+                <span onclick="speak('${p.en.replace(/'/g, "\\'")}')" class="text-lg cursor-pointer hover:text-primary-500 transition active:scale-90 select-none">🔊</span>
+                <span onclick="togglePhrase(${i})" class="text-lg font-bold text-gray-800 cursor-pointer">${p.en}</span>
+                <span class="text-gray-400 text-sm ml-1 hidden sm:inline">${p.cn}</span>
+              </div>
+              <span onclick="togglePhrase(${i})" class="text-gray-300 text-xl cursor-pointer">${S.session.selectedPhrase === i ? '−' : '+'}</span>
+            </div>
+            ${S.session.selectedPhrase === i ? `
+              <div class="mt-3 pt-3 border-t border-gray-100 fade-in">
+                <p class="text-primary-600 font-medium">📝 ${p.example}</p>
+                <p class="text-gray-400 text-sm mt-2">💬 ${p.note}</p>
+              </div>
+            ` : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `
+}
+
+function renderDialogue() {
+  const data = getLessonData(S.currentLessonId).dialogue
+  return `
+    <div>
+      <div class="bg-primary-50 rounded-2xl p-3 mb-4 text-center">
+        <p class="text-sm text-gray-600">📍 ${data.context}</p>
+      </div>
+      <div class="space-y-3">
+        ${data.lines.map(line => `
+          <div class="flex ${line.speaker === 'Lily' ? 'justify-start' : 'justify-end'}">
+            <div class="bubble ${line.speaker === 'Lily' ? 'bubble-left' : 'bubble-right'} max-w-[85%]">
+              <div class="flex items-center justify-between mb-1">
+                <p class="text-xs text-gray-400">${line.speaker}</p>
+                <span onclick="speak('${line.en.replace(/'/g, "\\'")}')" class="text-sm cursor-pointer hover:text-primary-500 transition active:scale-90 select-none">🔊</span>
+              </div>
+              <p class="text-gray-800 font-medium">${line.en}</p>
+              <p class="text-gray-400 text-sm mt-1 ${S.session.showChinese ? '' : 'hidden'}">${line.cn}</p>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <button onclick="toggleChinese()" class="mt-4 w-full text-center text-sm text-primary-500 font-medium py-2 hover:text-primary-600 transition">
+        ${S.session.showChinese ? '🙈 隐藏中文' : '👀 显示中文'}
+      </button>
+    </div>
+  `
+}
+
+function renderReadAloud() {
+  const phrases = getLessonData(S.currentLessonId).phrases
+  const readIdx = S.session.readAloudIdx || 0
+  const current = phrases[readIdx]
+  const result = S.session.readResult
+  const isListening = S.session.isListening
+
+  return `
+    <div>
+      <div class="flex items-center justify-between mb-3">
+        <p class="text-sm text-gray-400">${readIdx + 1} / ${phrases.length}</p>
+        <div class="flex gap-1">
+          ${phrases.map((_, i) => `
+            <div class="w-2 h-2 rounded-full ${i === readIdx ? 'bg-primary-500' : i < readIdx ? 'bg-green-400' : 'bg-gray-200'}"></div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 border border-gray-100 text-center bounce-in">
+        <p class="text-2xl font-bold text-gray-800 mb-1">${current.en}</p>
+        <p class="text-gray-400 text-sm">${current.cn}</p>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center justify-center gap-4 mt-6">
+          <button onclick="speak('${current.en.replace(/'/g, "\\'")}')" class="flex flex-col items-center gap-1 px-6 py-3 bg-primary-50 rounded-2xl border border-primary-100 hover:bg-primary-100 transition active:scale-95">
+            <span class="text-3xl">🔊</span>
+            <span class="text-xs text-primary-600 font-medium">听发音</span>
+          </button>
+          ${isListening ? `
+            <div class="flex flex-col items-center gap-1 px-6 py-3 bg-green-50 rounded-2xl border border-green-200">
+              <span class="text-3xl animate-pulse">🎤</span>
+              <span class="text-xs text-green-600 font-medium">录音中...</span>
+            </div>
+          ` : `
+            <button onclick="startReadAloud('${current.en.replace(/'/g, "\\'")}')" class="flex flex-col items-center gap-1 px-6 py-3 bg-amber-50 rounded-2xl border border-amber-100 hover:bg-amber-100 transition active:scale-95" ${result ? 'disabled' : ''}>
+              <span class="text-3xl">🎤</span>
+              <span class="text-xs text-amber-600 font-medium">跟我读</span>
+            </button>
+          `}
+        </div>
+
+        ${isListening ? `
+          <div class="mt-4 flex items-center justify-center gap-2 text-gray-500">
+            <span class="animate-pulse text-lg">●</span>
+            <span class="text-sm">正在听你说...</span>
+          </div>
+        ` : ''}
+
+        <!-- Result -->
+        ${result ? renderReadResult(result) : ''}
+      </div>
+
+      <!-- Phrase Navigation -->
+      <div class="flex items-center justify-center gap-4 mt-4">
+        <button onclick="prevReadPhrase()" class="flex items-center gap-1 text-sm text-gray-500 hover:text-primary-500 transition ${readIdx <= 0 ? 'opacity-30' : ''}" ${readIdx <= 0 ? 'disabled' : ''}>
+          ← 上一个
+        </button>
+        <button onclick="nextReadPhrase()" class="flex items-center gap-1 text-sm text-gray-500 hover:text-primary-500 transition ${readIdx >= phrases.length - 1 ? 'opacity-30' : ''}" ${readIdx >= phrases.length - 1 ? 'disabled' : ''}>
+          下一个 →
+        </button>
+      </div>
+    </div>
+  `
+}
+
+function renderReadResult(result) {
+  if (result.error === 'not-supported') {
+    return `
+      <div class="mt-4 p-3 bg-gray-50 rounded-xl text-sm text-gray-500">
+        ⚠️ 当前浏览器不支持语音识别。<br>Android 请用 Chrome，iOS 暂不支持录音功能。
+      </div>
+    `
+  }
+  if (result.error) {
+    return `
+      <div class="mt-4 p-3 bg-red-50 rounded-xl text-sm text-red-500">
+        ⚠️ 录音出错：${result.error === 'no-speech' ? '没有检测到声音，请重试' : result.error}
+        <button onclick="clearReadResult()" class="ml-2 underline">重试</button>
+      </div>
+    `
+  }
+
+  const { accuracy, wordResults, transcript } = result
+  const grade = accuracy >= 80 ? '🌟 非常好！' : accuracy >= 60 ? '👍 不错！' : '💪 继续加油！'
+  const gradeColor = accuracy >= 80 ? 'text-green-600' : accuracy >= 60 ? 'text-amber-600' : 'text-red-500'
+
+  return `
+    <div class="mt-5 p-4 bg-gray-50 rounded-2xl text-left fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-bold text-gray-700">发音评估</span>
+        <span class="text-lg font-bold ${gradeColor}">${accuracy}% ${grade}</span>
+      </div>
+      <div class="flex flex-wrap gap-1.5 mb-3">
+        ${wordResults.map(w => `
+          <span class="px-2 py-1 rounded-lg text-sm font-medium ${w.matched ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}">${w.word}</span>
+        `).join('')}
+      </div>
+      <div class="text-xs text-gray-400">
+        你说的是：<span class="text-gray-600">${transcript}</span>
+      </div>
+      <button onclick="clearReadResult()" class="mt-2 text-xs text-primary-500 underline">重新练习</button>
+    </div>
+  `
+}
+
+function renderFill() {
+  const data = getLessonData(S.currentLessonId).fill
+  return `
+    <div>
+      <p class="text-sm text-gray-400 mb-4">${data.instruction}</p>
+      <div class="space-y-4">
+        ${data.items.map((item, i) => {
+          const answer = S.session.fillAnswers[i]
+          const feedback = S.session.fillFeedback[i]
+          return `
+            <div class="bg-white rounded-2xl p-4 border border-gray-100">
+              <p class="text-gray-700">
+                ${item.sentence.replace('____', `<span class="fill-blank ${answer ? (answer === item.correct ? 'filled' : 'wrong') : ''}">${answer || '______'}</span>`)}
+              </p>
+              ${!answer ? `
+                <div class="mt-3 flex flex-wrap gap-2">
+                  ${item.options.map(opt => `
+                    <button onclick="checkFill(${i}, '${opt.replace(/'/g, "\\'")}')" class="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-sm hover:bg-primary-50 hover:border-primary-300 transition active:scale-95">${opt}</button>
+                  `).join('')}
+                </div>
+              ` : `
+                <div class="mt-2 text-sm ${feedback && feedback.correct ? 'text-green-600' : 'text-red-500'}">
+                  ${feedback && feedback.correct ? '✅ 正确！' : `❌ 正确答案是 "${item.correct}"`}
+                </div>
+              `}
+            </div>
+          `
+        }).join('')}
+      </div>
+    </div>
+  `
+}
+
+function renderPractice() {
+  const questions = getLessonData(S.currentLessonId).practice
+  const q = questions[S.session.practiceStep]
+  const total = questions.length
+
+  if (S.session.showPracticeResult) {
+    const correct = Object.values(S.session.practiceScores).filter(v => v).length
+    return `
+      <div class="text-center pt-8 bounce-in">
+        <div class="text-6xl mb-4">${correct === total ? '🎉' : '💪'}</div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">练习完成！</h3>
+        <p class="text-gray-500">答对 ${correct}/${total} 题</p>
+        <div class="mt-6 bg-white rounded-2xl p-5 border border-gray-100">
+          <p class="text-sm text-gray-500">${correct === total ? '太棒了，全部正确！🌟' : '错了没关系，多练几次就记住了！'}</p>
+        </div>
+      </div>
+    `
+  }
+
+  if (!q) return ''
+
+  if (q.type === 'match') {
+    return `
+      <div class="pt-2">
+        <div class="bg-white rounded-2xl p-5 border border-gray-100">
+          <p class="text-sm text-gray-400 mb-1">第 ${S.session.practiceStep + 1}/${total} 题 · 翻译选择</p>
+          <p class="text-lg font-bold text-gray-800 mt-2">"${q.en}"</p>
+          <p class="text-sm text-gray-400 mt-1">💡 ${q.hint}</p>
+          <div class="mt-4 space-y-2">
+            ${q.options.map(opt => `
+              <button onclick="checkPractice('${opt.replace(/'/g, "\\'")}')" class="w-full text-left p-3 rounded-xl border transition active:scale-95 ${S.session.showAnswer ? (opt === q.answer ? 'border-green-500 bg-green-50 text-green-700' : 'border-red-200 bg-red-50 text-red-600') : 'border-gray-200 hover:border-primary-300 hover:bg-primary-50'}">
+                ${opt}
+                ${S.session.showAnswer && opt === q.answer ? ' ✅' : ''}
+              </button>
+            `).join('')}
+          </div>
+          ${S.session.showAnswer ? `
+            <button onclick="nextPractice()" class="w-full mt-4 bg-primary-500 text-white py-2.5 rounded-xl font-medium">${S.session.practiceStep < total - 1 ? '下一题 →' : '查看结果'}</button>
+          ` : ''}
+        </div>
+      </div>
+    `
+  }
+
+  if (q.type === 'choose') {
+    return `
+      <div class="pt-2">
+        <div class="bg-white rounded-2xl p-5 border border-gray-100">
+          <p class="text-sm text-gray-400 mb-1">第 ${S.session.practiceStep + 1}/${total} 题 · 选择题</p>
+          <p class="text-lg font-bold text-gray-800 mt-2">${q.question}</p>
+          <div class="mt-4 space-y-2">
+            ${q.options.map((opt, idx) => {
+              let cls = 'border-gray-200 hover:border-primary-300 hover:bg-primary-50'
+              if (S.session.showAnswer) {
+                cls = opt.correct ? 'border-green-500 bg-green-50 text-green-700' : (opt.selected ? 'border-red-200 bg-red-50 text-red-600' : 'border-gray-200')
+              } else if (opt.selected) {
+                cls = 'border-primary-300 bg-primary-50'
+              }
+              return `
+                <button onclick="checkPracticeChoose(${idx})" class="w-full text-left p-3 rounded-xl border ${cls} transition active:scale-95">
+                  ${opt.text}
+                  ${S.session.showAnswer && opt.correct ? ' ✅' : ''}
+                </button>
+              `
+            }).join('')}
+          </div>
+          ${S.session.showAnswer ? `
+            <button onclick="nextPractice()" class="w-full mt-4 bg-primary-500 text-white py-2.5 rounded-xl font-medium">${S.session.practiceStep < total - 1 ? '下一题 →' : '查看结果'}</button>
+          ` : ''}
+        </div>
+      </div>
+    `
+  }
+
+  if (q.type === 'order') {
+    return `
+      <div class="pt-2">
+        <div class="bg-white rounded-2xl p-5 border border-gray-100">
+          <p class="text-sm text-gray-400 mb-1">第 ${S.session.practiceStep + 1}/${total} 题 · 排序</p>
+          <p class="text-lg font-bold text-gray-800 mt-2">${q.question}</p>
+          <div class="mt-4 min-h-[44px] bg-primary-50 rounded-xl p-2 flex flex-wrap gap-2">
+            ${S.session.orderSelected.length === 0
+              ? '<span class="text-gray-400 text-sm p-1">点击下面的单词排序</span>'
+              : S.session.orderSelected.map((seg, i) => `
+                <span onclick="removeOrder(${i})" class="px-2.5 py-1 bg-primary-100 text-primary-700 rounded-lg text-sm cursor-pointer hover:bg-primary-200 transition">${seg} ✕</span>
+              `).join('')
+            }
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            ${q.segments.filter(s => !S.session.orderSelected.includes(s)).map(seg => `
+              <span onclick="addOrder('${seg}')" class="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-sm cursor-pointer hover:bg-primary-50 hover:border-primary-300 transition active:scale-95">${seg}</span>
+            `).join('')}
+          </div>
+          ${S.session.showAnswer ? `
+            <div class="mt-4 p-3 rounded-xl ${S.session.orderSelected.join(' ') === q.answer ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}">
+              ${S.session.orderSelected.join(' ') === q.answer ? '✅ 正确！' : `❌ 正确答案：${q.answer}`}
+            </div>
+            <button onclick="nextPractice()" class="w-full mt-4 bg-primary-500 text-white py-2.5 rounded-xl font-medium">${S.session.practiceStep < total - 1 ? '下一题 →' : '查看结果'}</button>
+          ` : S.session.orderSelected.length === q.segments.length ? `
+            <button onclick="checkOrder()" class="w-full mt-4 bg-primary-500 text-white py-2.5 rounded-xl font-medium">确认答案</button>
+          ` : ''}
+        </div>
+      </div>
+    `
+  }
+}
+
+function renderWrapup() {
+  const data = getLessonData(S.currentLessonId).wrapup
+  return `
+    <div class="text-center pt-4 bounce-in">
+      <div class="text-6xl mb-3">🎊</div>
+      <h2 class="text-xl font-bold text-gray-800 mb-1">${data.summary}</h2>
+      <div class="flex flex-wrap justify-center gap-2 mt-4">
+        ${data.phrases.map(p => `
+          <span class="px-3 py-1.5 bg-primary-50 text-primary-700 rounded-full text-sm font-medium">${p}</span>
+        `).join('')}
+      </div>
+      <div class="mt-6 bg-amber-50 rounded-2xl p-4 text-left">
+        <p class="text-sm text-amber-800">${data.tip}</p>
+      </div>
+      <div class="mt-6 bg-green-50 rounded-2xl p-4">
+        <p class="text-green-700 text-sm font-medium">✅ 今天的学习完成！明天继续加油 💪</p>
+      </div>
+    </div>
+  `
+}
+
+// ============================================================
+// LESSON EVENT HANDLERS
+// ============================================================
+
+function exitLesson() {
+  navigate('course-daily')
+}
+
+function lessonNextStep() {
+  S.session.completedSteps.push(S.session.currentStep)
+  S.session.currentStep++
+  S.session.selectedPhrase = null
+  saveState()
+  render(getPage())
+}
+
+function completeLesson() {
+  const now = new Date().toISOString().slice(0, 10)
+  const lid = S.currentLessonId
+  const data = getLessonData(lid)
+  const meta = getLessonMeta(lid)
+
+  // Calculate results
+  const fillCorrect = Object.values(S.session.fillFeedback).filter(f => f && f.correct).length
+  const fillTotal = data.fill.items.length
+  const practiceCorrect = Object.values(S.session.practiceScores).filter(v => v).length
+  const practiceTotal = data.practice.length
+  const totalCorrect = fillCorrect + practiceCorrect
+  const totalItems = fillTotal + practiceTotal
+  const accuracy = totalItems > 0 ? Math.round(totalCorrect / totalItems * 100) : 100
+
+  // Collect mistakes
+  const mistakes = []
+  data.fill.items.forEach((item, i) => {
+    if (S.session.fillAnswers[i] && S.session.fillAnswers[i] !== item.correct) {
+      mistakes.push(item.correct)
+    }
+  })
+  Object.entries(S.session.practiceScores).forEach(([idx, correct]) => {
+    if (!correct) mistakes.push(data.practice[parseInt(idx)]?.id || `practice-${idx}`)
+  })
+
+  // Build record
+  const record = {
+    date: now,
+    lessonId: lid,
+    unitId: meta.unitId,
+    courseId: meta.courseId,
+    completed: true,
+    accuracy: accuracy,
+    timeSpent: Math.round((Date.now() - (S.session.startTime || Date.now())) / 60000) || 1,
+    phrasesLearned: meta.allPhrases,
+    mistakes: mistakes,
+    details: {
+      fill: { correct: fillCorrect, total: fillTotal },
+      practice: { correct: practiceCorrect, total: practiceTotal }
+    }
+  }
+
+  S.records.push(record)
+  S.page = 'home'
+  S.session = { currentStep: 0, completedSteps: [], selectedPhrase: null, fillAnswers: {}, fillFeedback: {}, practiceScores: {}, fillResults: [], practiceResults: [], practiceStep: 0, orderSelected: [], showAnswer: false, showPracticeResult: false, showChinese: false, startTime: null, readAloudIdx: 0, readResult: null, isListening: false }
+  saveState()
+  render(getPage())
+}
+
+function togglePhrase(i) {
+  S.session.selectedPhrase = S.session.selectedPhrase === i ? null : i
+  saveState()
+  render(getPage())
+}
+
+function toggleChinese() {
+  S.session.showChinese = !S.session.showChinese
+  render(getPage())
+}
+
+function startReadAloud(text) {
+  const phrases = getLessonData(S.currentLessonId).phrases
+  const idx = S.session.readAloudIdx || 0
+
+  S.session.isListening = true
+  S.session.readResult = null
+  render(getPage())
+
+  startListening(text, (result) => {
+    S.session.isListening = false
+    if (result.error && result.error === 'no-speech') {
+      S.session.readResult = { error: 'no-speech' }
+    } else if (result.error) {
+      S.session.readResult = { error: result.error }
+    } else {
+      S.session.readResult = result
+    }
+    saveState()
+    render(getPage())
+  })
+}
+
+function clearReadResult() {
+  S.session.readResult = null
+  render(getPage())
+}
+
+function nextReadPhrase() {
+  const phrases = getLessonData(S.currentLessonId).phrases
+  if ((S.session.readAloudIdx || 0) < phrases.length - 1) {
+    S.session.readAloudIdx = (S.session.readAloudIdx || 0) + 1
+    S.session.readResult = null
+    saveState()
+    render(getPage())
+  }
+}
+
+function prevReadPhrase() {
+  if ((S.session.readAloudIdx || 0) > 0) {
+    S.session.readAloudIdx = (S.session.readAloudIdx || 0) - 1
+    S.session.readResult = null
+    saveState()
+    render(getPage())
+  }
+}
+
+function checkFill(i, answer) {
+  S.session.fillAnswers[i] = answer
+  S.session.fillFeedback[i] = { correct: answer === getLessonData(S.currentLessonId).fill.items[i].correct }
+  saveState()
+  render(getPage())
+}
+
+function checkPractice(answer) {
+  const q = getLessonData(S.currentLessonId).practice[S.session.practiceStep]
+  S.session.practiceScores[S.session.practiceStep] = answer === q.answer
+  S.session.showAnswer = true
+  saveState()
+  render(getPage())
+}
+
+function checkPracticeChoose(idx) {
+  const q = getLessonData(S.currentLessonId).practice[S.session.practiceStep]
+  q.options[idx].selected = true
+  S.session.practiceScores[S.session.practiceStep] = q.options[idx].correct
+  S.session.showAnswer = true
+  saveState()
+  render(getPage())
+}
+
+function addOrder(seg) {
+  S.session.orderSelected.push(seg)
+  saveState()
+  render(getPage())
+}
+
+function removeOrder(i) {
+  S.session.orderSelected.splice(i, 1)
+  saveState()
+  render(getPage())
+}
+
+function checkOrder() {
+  const q = getLessonData(S.currentLessonId).practice[S.session.practiceStep]
+  S.session.practiceScores[S.session.practiceStep] = S.session.orderSelected.join(' ') === q.answer
+  S.session.showAnswer = true
+  saveState()
+  render(getPage())
+}
+
+function nextPractice() {
+  if (S.session.practiceStep < getLessonData(S.currentLessonId).practice.length - 1) {
+    S.session.practiceStep++
+    S.session.showAnswer = false
+    S.session.orderSelected = []
+  } else {
+    S.session.showPracticeResult = true
+  }
+  saveState()
+  render(getPage())
+}
+
+// ============================================================
+// PAGE: PROFILE (学习档案)
+// ============================================================
+
+function renderProfile() {
+  const records = S.records
+  const totalLessons = records.length
+  const totalPhrases = [...new Set(records.flatMap(r => r.phrasesLearned || []))].length
+  const avgAcc = totalLessons > 0 ? Math.round(records.reduce((s, r) => s + r.accuracy, 0) / totalLessons) : 0
+  const totalTime = records.reduce((s, r) => s + (r.timeSpent || 0), 0)
+  const mistakes = [...new Set(records.flatMap(r => r.mistakes || []))]
+  const daysActive = [...new Set(records.map(r => r.date))].length
+  const bestAcc = records.length > 0 ? Math.max(...records.map(r => r.accuracy)) : 0
+  const worstAcc = records.length > 0 ? Math.min(...records.map(r => r.accuracy)) : 0
+
+  // Level calculation
+  let level = '🌱 初学者'
+  let levelColor = 'text-green-500'
+  if (totalLessons >= 20 && avgAcc >= 80) { level = '🔥 进阶者'; levelColor = 'text-primary-500' }
+  else if (totalLessons >= 10 && avgAcc >= 70) { level = '🌿 入门者'; levelColor = 'text-amber-500' }
+
+  return `
+    <div class="min-h-screen bg-gray-50 pb-20">
+      <!-- Top Bar -->
+      <div class="bg-white px-4 py-3 border-b border-gray-100 sticky top-0 z-10">
+        <div class="flex items-center gap-3">
+          <button onclick="navigate('home')" class="text-gray-500 text-xl">←</button>
+          <span class="text-xl">📊</span>
+          <h2 class="font-bold text-gray-800">学习档案</h2>
+        </div>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <!-- Profile Card -->
+        <div class="bg-white rounded-2xl p-5 border border-gray-100">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 bg-primary-100 rounded-full flex items-center justify-center text-2xl">👤</div>
+            <div>
+              <h3 class="text-lg font-bold text-gray-800">${S.profile.name}</h3>
+              <p class="${levelColor} text-sm font-medium">${level}</p>
+              <p class="text-xs text-gray-400">加入于 ${S.profile.joinDate}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white rounded-2xl p-4 border border-gray-100 text-center">
+            <span class="text-3xl font-bold text-primary-500">${totalLessons}</span>
+            <p class="text-xs text-gray-400 mt-1">完成课程</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-gray-100 text-center">
+            <span class="text-3xl font-bold text-green-500">${totalPhrases}</span>
+            <p class="text-xs text-gray-400 mt-1">掌握短语</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-gray-100 text-center">
+            <span class="text-3xl font-bold text-amber-500">${avgAcc}%</span>
+            <p class="text-xs text-gray-400 mt-1">平均正确率</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-gray-100 text-center">
+            <span class="text-3xl font-bold text-purple-500">${totalTime}</span>
+            <p class="text-xs text-gray-400 mt-1">学习分钟</p>
+          </div>
+        </div>
+
+        <!-- Detailed Stats -->
+        <div class="bg-white rounded-2xl p-4 border border-gray-100">
+          <h3 class="font-bold text-gray-700 mb-3 text-sm">📋 详细数据</h3>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between"><span class="text-gray-500">活跃天数</span><span class="font-medium">${daysActive} 天</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">最佳成绩</span><span class="font-medium text-green-600">${bestAcc}%</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">待加强</span><span class="font-medium text-amber-600">${worstAcc}%</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">错题数</span><span class="font-medium text-red-500">${mistakes.length}</span></div>
+          </div>
+        </div>
+
+        <!-- Mistakes Review -->
+        ${mistakes.length > 0 ? `
+          <div class="bg-white rounded-2xl p-4 border border-gray-100">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-gray-700 text-sm">📝 需要复习的短语</h3>
+              <span class="text-xs text-gray-400">${mistakes.length} 个</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${mistakes.map(m => `<span class="px-3 py-1.5 bg-red-50 text-red-600 rounded-full text-sm">${m}</span>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Recent Activity Timeline -->
+        <div class="bg-white rounded-2xl p-4 border border-gray-100">
+          <h3 class="font-bold text-gray-700 mb-3 text-sm">⏰ 学习时间线</h3>
+          ${records.length > 0 ? `
+            <div class="space-y-2">
+              ${records.slice(-10).reverse().map(r => {
+                const lesson = getLesson(r.lessonId)
+                return `
+                  <div class="flex items-start gap-3 text-sm">
+                    <div class="flex flex-col items-center">
+                      <div class="w-2 h-2 rounded-full ${r.accuracy >= 80 ? 'bg-green-400' : r.accuracy >= 60 ? 'bg-amber-400' : 'bg-red-400'}"></div>
+                      <div class="w-px h-6 bg-gray-200"></div>
+                    </div>
+                    <div class="flex-1 pb-1">
+                      <p class="font-medium text-gray-700">${lesson ? lesson.title : r.lessonId}</p>
+                      <p class="text-xs text-gray-400">${formatDate(r.date)} · 正确率 ${r.accuracy}% · ${r.timeSpent}分钟</p>
+                    </div>
+                  </div>
+                `
+              }).join('')}
+            </div>
+          ` : `
+            <p class="text-gray-400 text-sm text-center py-4">还没有学习记录 📭</p>
+          `}
+        </div>
+      </div>
+
+      ${renderBottomNav('profile')}
+    </div>
+  `
+}
+
+// ============================================================
+// PAGE: MONTHLY REVIEW (月度复盘)
+// ============================================================
+
+function renderMonthlyReview() {
+  const monthStr = S.reviewMonth || getMonthStr()
+  const records = getRecordsByMonth(monthStr)
+
+  const totalLessons = records.length
+  const avgAcc = totalLessons > 0 ? Math.round(records.reduce((s, r) => s + r.accuracy, 0) / totalLessons) : 0
+  const totalTime = records.reduce((s, r) => s + (r.timeSpent || 0), 0)
+  const totalPhrases = [...new Set(records.flatMap(r => r.phrasesLearned || []))].length
+  const mistakes = [...new Set(records.flatMap(r => r.mistakes || []))]
+  const studyDays = [...new Set(records.map(r => r.date))].length
+  const perfectDays = records.filter(r => r.accuracy >= 80).length
+
+  // Monthly calendar data
+  const year = parseInt(monthStr.split('-')[0])
+  const month = parseInt(monthStr.split('-')[1]) - 1
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const firstDayOfWeek = new Date(year, month, 1).getDay() // 0=Sun
+  const today = new Date()
+
+  // Build day map
+  const dayMap = {}
+  records.forEach(r => {
+    const day = parseInt(r.date.split('-')[2])
+    if (!dayMap[day]) dayMap[day] = []
+    dayMap[day].push(r)
+  })
+
+  // Generate suggestions
+  const suggestions = generateSuggestions({ monthStr, totalLessons, avgAcc, totalTime, totalPhrases, mistakes, studyDays, perfectDays, records })
+
+  // Week labels
+  const weekLabels = ['日', '一', '二', '三', '四', '五', '六']
+
+  // Unit breakdown for chart
+  const unitData = buildUnitChartData(records)
+
+  // Month navigation
+  const [y, m] = monthStr.split('-').map(Number)
+  const prevMonth = m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2, '0')}`
+  const nextMonth = m === 12 ? `${y+1}-01` : `${y}-${String(m+1).padStart(2, '0')}`
+  const isCurrentMonth = getMonthStr() === monthStr
+
+  return `
+    <div class="min-h-screen bg-gray-50 pb-20">
+      <!-- Top Bar -->
+      <div class="bg-white px-4 py-3 border-b border-gray-100 sticky top-0 z-10">
+        <div class="flex items-center justify-between">
+          <button onclick="navigate('home')" class="text-gray-500 text-xl">←</button>
+          <h2 class="font-bold text-gray-800">📅 月度复盘</h2>
+          <div class="w-8"></div>
+        </div>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <!-- Month Selector -->
+        <div class="flex items-center justify-between bg-white rounded-2xl p-3 border border-gray-100">
+          <button onclick="changeMonth('${prevMonth}')" class="text-gray-400 text-lg px-2">←</button>
+          <span class="font-bold text-gray-700">${year}年${m}月</span>
+          <button onclick="${isCurrentMonth ? '' : `changeMonth('${nextMonth}')`}" class="text-gray-400 text-lg px-2 ${isCurrentMonth ? 'opacity-30' : ''}">→</button>
+        </div>
+
+        <!-- Monthly Stats -->
+        <div class="grid grid-cols-4 gap-2">
+          <div class="bg-white rounded-xl p-3 text-center border border-gray-100">
+            <span class="text-xl font-bold text-primary-500">${totalLessons}</span>
+            <p class="text-xs text-gray-400 mt-0.5">完成课</p>
+          </div>
+          <div class="bg-white rounded-xl p-3 text-center border border-gray-100">
+            <span class="text-xl font-bold text-green-500">${totalTime}</span>
+            <p class="text-xs text-gray-400 mt-0.5">分钟</p>
+          </div>
+          <div class="bg-white rounded-xl p-3 text-center border border-gray-100">
+            <span class="text-xl font-bold text-amber-500">${avgAcc}%</span>
+            <p class="text-xs text-gray-400 mt-0.5">正确率</p>
+          </div>
+          <div class="bg-white rounded-xl p-3 text-center border border-gray-100">
+            <span class="text-xl font-bold text-purple-500">${studyDays}</span>
+            <p class="text-xs text-gray-400 mt-0.5">学习天数</p>
+          </div>
+        </div>
+
+        <!-- Calendar Heatmap -->
+        <div class="bg-white rounded-2xl p-4 border border-gray-100">
+          <h3 class="font-bold text-gray-700 text-sm mb-3">📆 学习日历</h3>
+          <div class="cal-grid">
+            ${weekLabels.map(w => `<div class="text-center text-xs text-gray-400 font-medium py-1">${w}</div>`).join('')}
+            ${Array(firstDayOfWeek).fill(null).map(() => '<div></div>').join('')}
+            ${Array.from({length: daysInMonth}, (_, i) => {
+              const day = i + 1
+              const dayRecords = dayMap[day] || []
+              const isToday = isCurrentMonth && day === today.getDate()
+              const hasStudy = dayRecords.length > 0
+              const dayAcc = dayRecords.length > 0 ? Math.round(dayRecords.reduce((s, r) => s + r.accuracy, 0) / dayRecords.length) : 0
+              let bg = 'bg-gray-50 text-gray-400'
+              if (hasStudy && dayAcc >= 80) bg = 'bg-green-100 text-green-700 font-medium'
+              else if (hasStudy && dayAcc >= 60) bg = 'bg-amber-100 text-amber-700 font-medium'
+              else if (hasStudy) bg = 'bg-red-100 text-red-600 font-medium'
+              if (isToday) bg += ' ring-2 ring-primary-400'
+              return `<div class="cal-day ${bg}" title="${dayRecords.length ? dayAcc + '%' : ''}">${day}</div>`
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Unit Performance Chart -->
+        ${unitData.length > 0 ? `
+          <div class="bg-white rounded-2xl p-4 border border-gray-100">
+            <h3 class="font-bold text-gray-700 text-sm mb-3">📊 各单元掌握度</h3>
+            <div class="bar-chart pt-2 pb-6">
+              ${unitData.map(u => {
+                const maxHeight = Math.max(...unitData.map(x => x.accuracy), 1)
+                const h = Math.max(u.accuracy / maxHeight * 100, 5)
+                const color = u.accuracy >= 80 ? 'bg-green-400' : u.accuracy >= 60 ? 'bg-amber-400' : 'bg-red-400'
+                return `
+                  <div class="flex-1 flex flex-col items-center justify-end" style="height:100px">
+                    <span class="text-xs font-medium mb-1 ${u.accuracy >= 80 ? 'text-green-600' : u.accuracy >= 60 ? 'text-amber-600' : 'text-red-500'}">${u.accuracy}%</span>
+                    <div class="w-full ${color}" style="height:${h}px; max-width:32px; border-radius:4px 4px 0 0; transition: height 0.5s;"></div>
+                    <span class="text-xs text-gray-400 mt-1 truncate max-w-[50px] text-center">${u.label}</span>
+                  </div>
+                `
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Study Suggestions -->
+        <div class="bg-white rounded-2xl p-4 border border-gray-100">
+          <h3 class="font-bold text-gray-700 text-sm mb-3">💡 学习建议</h3>
+          ${suggestions.length > 0 ? `
+            <ul class="space-y-3">
+              ${suggestions.map(s => `
+                <li class="flex gap-3 text-sm">
+                  <span class="text-primary-500 mt-0.5">•</span>
+                  <span class="text-gray-600">${s}</span>
+                </li>
+              `).join('')}
+            </ul>
+          ` : `
+            <div class="text-center py-4">
+              <span class="text-3xl">🌱</span>
+              <p class="text-gray-400 text-sm mt-2">这个月还没有学习记录<br>开始学习后，这里会生成专属建议</p>
+            </div>
+          `}
+        </div>
+      </div>
+
+      ${renderBottomNav('review')}
+    </div>
+  `
+}
+
+function changeMonth(monthStr) {
+  S.reviewMonth = monthStr
+  saveState()
+  render(getPage())
+}
+
+function buildUnitChartData(records) {
+  const unitMap = {}
+  records.forEach(r => {
+    if (r.unitId) {
+      if (!unitMap[r.unitId]) unitMap[r.unitId] = { total: 0, sum: 0 }
+      unitMap[r.unitId].total++
+      unitMap[r.unitId].sum += r.accuracy
+    }
+  })
+  const course = getCourse('daily')
+  return Object.entries(unitMap).map(([uid, data]) => {
+    const unit = course?.units.find(u => u.id === uid)
+    return {
+      label: unit ? unit.title.slice(0, 3) : uid.slice(0, 3),
+      accuracy: Math.round(data.sum / data.total)
+    }
+  })
+}
+
+function generateSuggestions(meta) {
+  const s = []
+  if (meta.totalLessons === 0) return s
+
+  // 1. Consistency
+  const daysInMonth = new Date(parseInt(meta.monthStr.split('-')[0]), parseInt(meta.monthStr.split('-')[1]), 0).getDate()
+  const studyRatio = meta.studyDays / daysInMonth
+  if (studyRatio < 0.3) {
+    s.push(`本月学习 ${meta.studyDays} 天（${Math.round(studyRatio * 100)}%），建议每天固定15分钟，形成习惯效果更好`)
+  } else if (studyRatio < 0.6) {
+    s.push(`本月学习了 ${meta.studyDays} 天，节奏不错！如果能隔天一次，进步会更明显`)
+  } else {
+    s.push(`本月坚持学习了 ${meta.studyDays} 天，自律很棒！👏`)
+  }
+
+  // 2. Accuracy
+  if (meta.avgAcc < 60) {
+    s.push(`整体正确率 ${meta.avgAcc}% 偏低，建议放慢节奏，每个短语多读几遍再进入练习`)
+  } else if (meta.avgAcc >= 85) {
+    s.push(`正确率 ${meta.avgAcc}%，基础非常扎实！可以考虑挑战更难的内容`)
+  } else {
+    s.push(`正确率 ${meta.avgAcc}%，表现不错！重点复习错题就能更上一层楼`)
+  }
+
+  // 3. Mistakes focus
+  if (meta.mistakes.length > 0) {
+    const topMistakes = meta.mistakes.slice(0, 4)
+    s.push(`需重点复习的短语：${topMistakes.join('、')}${meta.mistakes.length > 4 ? ` 等 ${meta.mistakes.length} 个` : ''}`)
+  }
+
+  // 4. Exercise type analysis
+  const fillResults = meta.records.filter(r => r.details?.fill).map(r => r.details.fill)
+  const pracResults = meta.records.filter(r => r.details?.practice).map(r => r.details.practice)
+  if (fillResults.length > 0 && pracResults.length > 0) {
+    const fillAcc = Math.round(fillResults.reduce((s, r) => s + r.correct, 0) / fillResults.reduce((s, r) => s + r.total, 0) * 100)
+    const pracAcc = Math.round(pracResults.reduce((s, r) => s + r.correct, 0) / pracResults.reduce((s, r) => s + r.total, 0) * 100)
+    if (fillAcc < pracAcc && fillAcc < 70) {
+      s.push('填空练习是薄弱环节，建议多关注短语在句子中的位置和搭配')
+    }
+    if (pracAcc < fillAcc && pracAcc < 70) {
+      s.push('综合练习偏弱，建议多用学过的短语造句，强化实际运用能力')
+    }
+  }
+
+  // 5. Perfect score encouragement
+  if (meta.perfectDays >= 3 && meta.perfectDays >= meta.studyDays * 0.5) {
+    s.push(`本月 ${meta.perfectDays} 次达到 80%+ 高分，继续保持！🌟`)
+  }
+
+  // 6. Time
+  if (meta.totalTime >= 300) {
+    s.push(`本月学习 ${meta.totalTime} 分钟，投入度很高！`)
+  } else if (meta.totalTime < 60 && meta.studyDays > 0) {
+    s.push(`每次学习时间偏短（约 ${Math.round(meta.totalTime / meta.studyDays)} 分钟/次），建议每次至少坚持15分钟`)
+  }
+
+  return s
+}
+
+// ============================================================
+// PAGE: HISTORY
+// ============================================================
+
+function renderHistory() {
+  const records = [...S.records].reverse()
+
+  return `
+    <div class="min-h-screen bg-gray-50 pb-20">
+      <div class="bg-white px-4 py-3 border-b border-gray-100 sticky top-0 z-10">
+        <div class="flex items-center gap-3">
+          <button onclick="navigate('home')" class="text-gray-500 text-xl">←</button>
+          <span class="text-xl">📋</span>
+          <h2 class="font-bold text-gray-800">学习记录</h2>
+          <span class="text-xs text-gray-400">共 ${records.length} 条</span>
+        </div>
+      </div>
+
+      <div class="p-4">
+        ${records.length > 0 ? `
+          <div class="space-y-2">
+            ${records.map(r => {
+              const lesson = getLesson(r.lessonId)
+              return `
+                <div class="bg-white rounded-xl p-4 border border-gray-100">
+                  <div class="flex items-center gap-3">
+                    <span class="text-2xl">${r.accuracy >= 80 ? '🌟' : r.accuracy >= 60 ? '👍' : '💪'}</span>
+                    <div class="flex-1">
+                      <p class="font-medium text-gray-700">${lesson ? lesson.title : r.lessonId}</p>
+                      <p class="text-xs text-gray-400">${formatDate(r.date)} · ${r.timeSpent}分钟</p>
+                    </div>
+                    <div class="text-right">
+                      <span class="font-bold ${r.accuracy >= 80 ? 'text-green-500' : r.accuracy >= 60 ? 'text-amber-500' : 'text-red-400'}">${r.accuracy}%</span>
+                      ${r.mistakes && r.mistakes.length > 0 ? `<p class="text-xs text-red-400 mt-0.5">${r.mistakes.length} 个错误</p>` : ''}
+                    </div>
+                  </div>
+                  ${r.mistakes && r.mistakes.length > 0 ? `
+                    <div class="mt-2 flex flex-wrap gap-1">
+                      ${r.mistakes.map(m => `<span class="text-xs px-2 py-0.5 bg-red-50 text-red-500 rounded">${m}</span>`).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              `
+            }).join('')}
+          </div>
+        ` : `
+          <div class="text-center pt-12">
+            <span class="text-5xl">📭</span>
+            <p class="text-gray-400 mt-3">还没有学习记录</p>
+            <button onclick="navigate('home')" class="mt-4 btn-primary">开始学习</button>
+          </div>
+        `}
+      </div>
+
+      ${renderBottomNav('course-daily')}
+    </div>
+  `
+}
+
+// ============================================================
+// INIT
+// ============================================================
+
+render(getPage())
+
+// Register Service Worker for PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').then(() => {
+      console.log('SW registered');
+    }).catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
